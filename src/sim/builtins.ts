@@ -1,15 +1,10 @@
+import { line, why } from "./beats";
 import { HOST, LAPTOP_USER, REAL_FINGERPRINT, USER } from "./facts";
 import type { Beat, World } from "./types";
-
-type Tone = Extract<Beat, { kind: "line" }>["tone"];
 
 const HOME = `/home/${LAPTOP_USER}`;
 const SSH_DIR = `${HOME}/.ssh`;
 const PRIVATE_KEY = `${SSH_DIR}/id_ed25519`;
-
-const line = (text: string, tone?: Tone): Beat =>
-  tone ? { kind: "line", text, tone } : { kind: "line", text };
-const why = (text: string): Beat => ({ kind: "why", text });
 
 /** The files on the laptop right now, with their text. */
 function laptopFiles(world: World): Record<string, string[]> {
