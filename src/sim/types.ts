@@ -48,3 +48,9 @@ export type GameState = {
   outcome: "playing" | "won" | "lost";
 };
 export type Turn = { state: GameState; beats: Beat[] };
+export type Level = {
+  id: LevelId;
+  start(): Turn;
+  /** Gets trimmed input that no helper command has handled. */
+  play(state: GameState, input: string): Turn;
+};
