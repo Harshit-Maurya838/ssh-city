@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SSH City</title>
+<meta name="claude:search" content="SSH City is a small 3D browser game that teaches SSH to beginners. The player types real commands into a mock terminal and a toy sea-town reacts: bridges rise, a guard shows a badge, a copycat tower is unmasked, and a padlock flies to a door. Three levels cover logging in, host key fingerprints and key pairs. Also known as an SSH learning game, terminal tutorial or interactive explainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=JetBrains+Mono:wght@400;700&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b1230;--ink2:#3d1d43;--cream:#fff1de;--teal:#17686f;--sun:#ffcf33;--red:#c81d3c;--sea:#f4a08a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+h1,h2,h3{font-family:Unbounded,Figtree,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{min-height:48px;padding:10px 24px;border-radius:14px;background:var(--sun);color:var(--ink);font-weight:700}
+.btn:hover{background:#ffdc66}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="intro">
+
+<style>
+#stage{position:relative;overflow:hidden;background:var(--sea);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+#top{position:absolute;inset:0 0 auto;display:flex;gap:8px;align-items:center;padding:12px 16px;z-index:3;pointer-events:none}
+#top>*{pointer-events:auto}
+#name{font:800 17px/1 Unbounded,sans-serif;color:var(--ink);margin-right:auto}
+#levels{display:flex;gap:4px;background:var(--cream);border-radius:14px;padding:4px}
+#levels button{min-height:44px;padding:0 13px;border-radius:11px;font-weight:600;font-size:15px;white-space:nowrap}
+#levels button[aria-current=true]{background:var(--ink);color:var(--cream)}
+#levels .ok::after{content:"";display:inline-block;width:10px;height:6px;border:solid currentColor;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(3px,-3px);margin-left:4px}
+.ghost{min-height:44px;padding:0 14px;border-radius:14px;background:var(--cream);font-weight:600;font-size:15px}
+.tag,.bub{position:absolute;left:0;top:0;z-index:1;pointer-events:none;white-space:nowrap;font-weight:600;font-size:14px;line-height:1.25;opacity:0;transition:opacity .25s}
+.tag{background:var(--ink);color:var(--cream);padding:3px 10px;border-radius:8px}
+.tag.sun{background:var(--sun);color:var(--ink)}.tag.red{background:var(--red);color:#fff}
+.bub{z-index:2;background:#fff;color:var(--ink);padding:7px 12px;border-radius:12px;font-weight:700;font-size:15px;max-width:210px;white-space:normal;width:max-content}
+.bub::after{content:"";position:absolute;left:calc(50% - 7px);bottom:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+.on{opacity:1}
+#hero{position:absolute;left:0;bottom:0;padding:0 clamp(20px,5vw,64px) clamp(28px,6vh,64px);max-width:640px;z-index:2;display:grid;gap:16px;justify-items:start}
+#hero h1{font-size:clamp(40px,7.5vw,76px);font-weight:800;letter-spacing:-.03em}
+#hero p{font-size:19px;line-height:1.4;max-width:30em;font-weight:600}
+#hero small{font-size:14px;font-weight:600}
+@media(min-width:900px){#hero{bottom:auto;top:clamp(76px,15vh,150px);max-width:600px}}
+body:not(.intro) #hero{display:none}
+.intro #levels,.intro .ghost{display:none}
+#nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-weight:600}
+@media(max-width:560px){#name{font-size:14px;line-height:1.05;width:3em}#top{padding:10px 12px;gap:6px}#levels button{padding:0 10px;font-size:14px}.ghost{padding:0 11px;font-size:14px}.tag{font-size:13px;padding:2px 8px}.bub{font-size:14px;padding:5px 10px}}
+</style>
+<main id="stage" aria-label="3D view of the city">
+  <div id="top">
+    <div id="name">SSH City</div>
+    <nav id="levels" aria-label="Levels"></nav>
+    <button class="ghost" id="wordsBtn">Words</button>
+  </div>
+  <div id="hero">
+    <h1>SSH City</h1>
+    <p>Learn SSH by typing real commands and watching a town react. Cross a bridge, catch an impostor, make your first key.</p>
+    <button class="btn" id="play">Play level 1</button>
+    <small>3 short levels. Drag the city to turn it. Nothing here connects to a real server.</small>
+  </div>
+  <div id="labels" aria-hidden="true"></div>
+  <p id="nogl" hidden>The 3D view needs WebGL, which this browser has turned off. You can still play with the terminal.</p>
+</main>
+
+<style>
+#panel{display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--ink);overflow:hidden}
+.intro #panel{display:none}
+#brief{background:var(--cream);padding:16px 18px;display:grid;gap:8px;max-height:46vh;overflow-y:auto}
+#brief h2{font-size:21px;font-weight:600}
+#brief p{font-size:16px;line-height:1.45;max-width:62ch;text-wrap:pretty}#brief code{white-space:nowrap}
+#brief b{font-weight:700}
+#facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;margin:2px 0 0;font-size:15px}
+#facts dt{font-weight:600}#facts dd{margin:0;overflow-wrap:anywhere;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;line-height:1.6}
+#facts .hot{background:var(--sun);border-radius:5px;padding:0 5px;margin-left:-5px;justify-self:start}
+#term{display:grid;grid-template-rows:minmax(0,1fr) auto auto;color:#ffe9d2}
+#log{overflow-y:auto;padding:14px 18px 6px;font:14px/1.55 "JetBrains Mono",ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;overscroll-behavior:contain}
+#log .in{color:#fff;font-weight:700}#log .in i{font-style:normal;color:#8fd6d0;font-weight:400}
+#log .bad{color:#ffa49a}#log .warn{background:var(--red);color:#fff;font-weight:700;padding:3px 8px;margin:4px 0}
+#log .good{color:var(--sun)}#log .msg{background:var(--ink2);border-radius:10px;padding:8px 12px;margin:6px 0;font-family:Figtree,sans-serif;font-size:15px;color:#fff}
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 18px}
+#chips button{min-height:44px;padding:0 14px;border-radius:11px;background:var(--ink2);color:#fff;font:600 15px "JetBrains Mono",ui-monospace,monospace;text-align:left}
+#chips button:hover{background:#54305b}
+#chips .act{background:var(--sun);color:var(--ink);font-family:Figtree,sans-serif;font-weight:700}
+#chips .act:hover{background:#ffdc66}
+#chips .help{background:none;font-family:Figtree,sans-serif;text-decoration:underline;text-underline-offset:4px;padding:0 6px;margin-left:auto;color:#ffe9d2}
+#line{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 18px 16px;border-top:1px solid var(--ink2);margin-top:4px}
+#ps{font:14px "JetBrains Mono",ui-monospace,monospace;color:#8fd6d0;white-space:nowrap}
+#cli{font:16px "JetBrains Mono",ui-monospace,monospace;color:#fff;background:none;border:0;outline:0;padding:12px 0;width:100%;caret-color:var(--sun)}
+#cli.pw{color:transparent}#cli::placeholder{color:#b294b3}
+#line:focus-within{box-shadow:inset 0 3px 0 -1px var(--sun)}
+#run{min-height:44px;padding:0 18px;border-radius:11px;background:var(--sun);color:var(--ink);font-weight:700}
+#run:disabled,#chips button:disabled{opacity:.45;cursor:default}
+@media(min-width:900px){body:not(.intro){grid-template-columns:minmax(0,1fr) clamp(380px,34vw,470px)}#brief{padding:22px 24px;max-height:52vh}#brief h2{font-size:25px}#log{padding:18px 24px 6px}#chips{padding:8px 24px}#line{padding:10px 24px 20px}}
+@media(max-width:899px){body:not(.intro){grid-template-rows:minmax(0,43fr) minmax(0,57fr)}}
+@media(max-width:899px) and (max-height:700px){body:not(.intro){grid-template-rows:minmax(0,36fr) minmax(0,64fr)}#brief{padding:12px 16px}#brief p{font-size:15px}}
+@media(max-width:560px){#brief{padding:12px 16px;gap:5px}#brief h2{font-size:18px}#brief p{font-size:15px;line-height:1.4}#log{padding:10px 16px 4px;font-size:13px}#chips{padding:6px 16px;gap:6px}#chips button{padding:0 12px;font-size:14px}#line{padding:4px 16px 10px}#ps{font-size:13px}}
+</style>
+<section id="panel" aria-label="Task and terminal">
+  <div id="brief"><h2 id="task"></h2><p id="why"></p><dl id="facts"></dl></div>
+  <div id="term">
+    <div id="log" role="log" aria-live="polite" tabindex="0" aria-label="Terminal output"></div>
+    <div id="chips"></div>
+    <form id="line"><label id="ps" for="cli">player@laptop:~$</label><input id="cli" name="line" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="run">Run</button></form>
+  </div>
+</section>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:16px;background:rgb(43 18 48/.62)}
+#card{background:var(--cream);border-radius:22px;padding:clamp(22px,4vw,36px);width:min(620px,100%);max-height:100%;overflow-y:auto;display:grid;gap:16px}
+#card h2{font-size:clamp(25px,5vw,34px);font-weight:800}
+#card.lose{background:var(--red);color:#fff}
+#card dl{margin:0;display:grid;gap:12px}
+#card dt{font-weight:700;font-size:17px}#card dd{margin:0;line-height:1.45}
+#card .row{display:flex;flex-wrap:wrap;gap:10px;position:sticky;bottom:calc(-1*clamp(22px,4vw,36px));background:inherit;padding:12px 0 clamp(18px,3vw,28px);margin-bottom:calc(-1*clamp(18px,3vw,28px))}
+#card .plain{min-height:48px;padding:10px 18px;border-radius:14px;font-weight:700;box-shadow:inset 0 0 0 2px currentColor}
+#card .cmds{display:grid;gap:8px}
+#card .cmds div{background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px}
+#card .cmds code{color:var(--sun);font-size:15px;overflow-wrap:anywhere}
+</style>
+<div id="sheet" hidden><div id="card" role="dialog" aria-modal="true" aria-labelledby="cardT"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script>
+{
+/* ---------- small helpers ---------- */
+const $=s=>document.querySelector(s), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const touch=matchMedia('(pointer:coarse)').matches;
+const io=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, out=t=>1-Math.pow(1-t,3), back=t=>1+2.2*Math.pow(t-1,3)+1.2*Math.pow(t-1,2), lin=t=>t;
+let run=0, live=false; const tweens=new Set(), dbg={speed:1}; window.sshCity=dbg;
+/* A tween belongs to the level run that started it, so restarting a level silently drops the old one. */
+const tw=(ms,fn,ease=io)=>{ if(calm||!live){fn(1);return Promise.resolve()} const id=run; return new Promise(r=>tweens.add({t:0,ms,fn,ease,r,id})) };
+const wait=ms=>tw(ms,()=>{});
+const mix=(a,b,t)=>a+(b-a)*t;
+
+/* ---------- facts of this small world ---------- */
+const HOST='tower.ssh.site', USER='asha', PASS='mango-42';
+const REAL='SHA256:kT9vWm3Lq0aXo5RbYc7NdE1hUzG8sPfJ2iQ4wMxBtVA', FAKE='SHA256:kT9vXr6Hs2eUo5RbQn7KdE1jWzC8yPfT0iL4gMxDtZ8';
+
+/* ---------- 3D city ---------- */
+const K={ink:0x2b1230,cream:0xfff1de,sand:0xffdcb8,rock:0xc9604f,rock2:0xb14c44,teal:0x17686f,teal2:0x2c8d92,sun:0xffcf33,red:0xc81d3c,leaf:0x3f8a5c,skin:0xf2b28c,white:0xffffff};
+const SEA=[0xf4a08a,0xf4a08a,0x2f7f8f,0x7cc3dc];
+const X0=-6.4, X1=6.4, G=.5, AY=3.9;
+function city(){
+  if(!window.THREE) return null;
+  const T=THREE; let R; try{R=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'})}catch(e){return null}
+  const stage=$('#stage'); stage.prepend(R.domElement); R.setPixelRatio(Math.min(devicePixelRatio||1,2)); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
+  const WHITE=new T.Color(0xffffff), S=new T.Scene(), cam=new T.OrthographicCamera(-1,1,1,-1,-60,120), bg=new T.Color(SEA[1]); S.background=bg;
+  S.add(new T.HemisphereLight(0xffffff,0xd98a86,1.9)); const sunL=new T.DirectionalLight(0xfff0d8,2.5); sunL.position.set(-9,17,11); sunL.castShadow=true; sunL.shadow.mapSize.set(1536,1536); Object.assign(sunL.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:50}); sunL.shadow.normalBias=.04; S.add(sunL);
+  const cache={}; let own=null;
+  const mat=c=>{ if(own){const m=new T.MeshLambertMaterial({color:c});own.push(m);return m} return cache[c]||(cache[c]=new T.MeshLambertMaterial({color:c})) };
+  const put=(p,geo,c,x,y,z)=>{const m=new T.Mesh(geo,typeof c==='number'?mat(c):c);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
+  const box=(p,w,h,d,c,x,y,z)=>put(p,new T.BoxGeometry(w,h,d),c,x,y+h/2,z);
+  const cyl=(p,a,b,h,c,x,y,z,n=20)=>put(p,new T.CylinderGeometry(a,b,h,n),c,x,y+h/2,z);
+  const ball=(p,r,c,x,y,z)=>put(p,new T.SphereGeometry(r,20,14),c,x,y,z);
+  const grp=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
+  const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return new T.MeshBasicMaterial({map:t})};
+  const arch=(w,h,d)=>{const s=new T.Shape(),r=w/2;s.moveTo(-r,0);s.lineTo(r,0);s.lineTo(r,h-r);s.absarc(0,h-r,r,0,Math.PI,false);s.lineTo(-r,0);const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:14});g.rotateY(-Math.PI/2);return g};
+
+  /* sea: an opaque sheet in the sky colour, so anything below it is truly hidden */
+  const seaM=new T.MeshBasicMaterial({color:bg}); const sea=new T.Mesh(new T.PlaneGeometry(240,240),seaM); sea.rotation.x=-Math.PI/2; S.add(sea);
+  const sh=new T.Mesh(new T.PlaneGeometry(60,60),new T.ShadowMaterial({color:0x5a1a3a,opacity:.24})); sh.rotation.x=-Math.PI/2; sh.position.y=.01; sh.receiveShadow=true; S.add(sh);
+  const rip=[]; for(const [x,s] of [[X0,5.5],[X1,6.2]]) for(let i=0;i<3;i++){const m=new T.Mesh(new T.RingGeometry(.955,1,4,1,Math.PI/4),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,0);S.add(m);rip.push({m,s:s*.7072,o:i/3})}
+
+  /* far towers, pale against the sky */
+  const farM=new T.MeshBasicMaterial({color:bg}), farM2=new T.MeshBasicMaterial({color:bg}), far=grp(S), farR=grp(S);
+  /* r = across the screen, d = depth */ for(const [r,d,w,h] of [[-10.5,9,1.9,4],[-7.6,12.5,1.5,5.4],[-5.4,11.4,2.1,3.4],[-2.6,13.4,1.5,4.6],[10.2,8.5,1.8,4.4],[12.6,6,2.2,3.2],[-13.5,11,2.2,5]]){const t=grp(r<0?far:farR,r*.752+d*.659,0,r*.659-d*.752);const b=(a,c,y)=>{const m=new T.Mesh(new T.BoxGeometry(a,c,a),farM);m.position.y=y+c/2;t.add(m)};b(w,h*.6,0);b(w*.7,h*.3,h*.6);const q=new T.Mesh(new T.BoxGeometry(w*2,.3,w*2),farM2);q.position.y=.1;t.add(q);const o=new T.Mesh(new T.SphereGeometry(w*.34,14,8,0,7,0,Math.PI/2),farM);o.position.y=h*.9;t.add(o)}
+
+  const cloudM=new T.MeshLambertMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.18}), clouds=[];
+  for(const [x,y,z,s] of [[2.1,8.2,-6.2,.6],[15.5,2.2,2.5,.9],[-1.5,9.4,-9,.6]]){const c=grp(S,x,y,z);for(const [a,b,r] of [[-1.3,0,.75],[0,.25,1.1],[1.25,0,.8],[2.2,-.15,.5]]){const m=ball(c,r,cloudM,a,b,0);m.castShadow=m.receiveShadow=false;m.scale.y=.72}c.scale.setScalar(s);clouds.push(c)}
+
+  const island=(x,w)=>{const g=grp(S,x,0,0);box(g,w,1.4,w,K.rock,0,-1.1,0);box(g,w+.35,.5,w+.35,K.rock2,0,-.32,0);box(g,w-.15,.2,w-.15,K.sand,0,.3,0);return g};
+  const tree=(p,x,z,s=1)=>{const g=grp(p,x,G,z);cyl(g,.07,.1,.4,K.ink,0,0,0,8);put(g,new T.ConeGeometry(.42,1.7,10),K.leaf,0,1.2,0);g.scale.setScalar(s)};
+
+  /* your laptop, big enough to live next to */
+  const home=island(X0,5.4);
+  { const g=grp(home,-.35,G,-.75); box(g,3.5,.2,2.2,K.cream,0,0,.1); box(g,3,.03,1.05,K.ink,0,.2,-.2); box(g,.95,.02,.55,K.sand,0,.2,.8);
+    const lid=grp(g,0,.16,-1); lid.rotation.x=-.2; box(lid,3.5,2.35,.16,K.cream,0,0,0);
+    const scr=new T.Mesh(new T.PlaneGeometry(3.16,1.98),tex(512,320,(c,w,h)=>{c.fillStyle='#2b1230';c.fillRect(0,0,w,h);c.font='700 76px "JetBrains Mono",ui-monospace,monospace';c.fillStyle='#ffcf33';c.fillText('$ ssh',52,140);c.fillStyle='#fff1de';c.fillRect(300,84,40,66);c.fillStyle='#8fd6d0';c.fillRect(56,206,230,16);c.fillRect(56,244,150,16)})); scr.position.set(0,1.2,.09); lid.add(scr);
+    tree(home,-2.1,1.5);tree(home,-1.3,2.05,.75);tree(home,2.05,-2,.9);tree(home,2.1,1.9,.6);
+    cyl(home,.06,.06,.8,K.ink,.9,G,2,8);box(home,.62,.42,.42,K.red,.9,G+.75,2);
+  }
+  const isle=island(X1,6.1); tree(isle,-2.3,2.4,.85);tree(isle,-1.5,-2.5);tree(isle,2.4,2.4,1.1);tree(isle,1.5,2.65,.7);
+  box(isle,1.7,.05,1.7,K.cream,-2.1,G,0);
+
+  /* a server drawn as a tower: rack units stacked up, doors are ports */
+  const leds=[];
+  function rack(g,w,h,d,y,cx){box(g,w,h,d,K.cream,cx,y,0);const n=Math.floor(h/.5);for(let i=0;i<n;i++){const sy=y+.17+i*.5;box(g,.06,.27,d*.8,K.ink,cx-w/2-.01,sy,0);box(g,w*.8,.27,.06,K.ink,cx,sy,d/2+.01);for(let k=0;k<3;k++){const m=new T.MeshBasicMaterial({color:K.sun});leds.push({m,p:Math.random()*9,s:1+Math.random()*3});for(const [a,b] of [[cx-w/2-.05,d*.3-k*.24],[cx-w*.3+k*.24,d/2+.05]]){const q=new T.Mesh(new T.BoxGeometry(.11,.11,.11),m);q.position.set(k<9&&b!==d/2+.05?a:a,sy+.135,b);g.add(q)}}}}
+  function tower(fake){
+    const g=grp(isle,0,G,0), mats=fake?own=[]:null, A=fake?K.teal2:K.teal, cx=.75;
+    box(g,3.4,2.7,4.7,K.cream,cx,0,0);box(g,3.7,.24,5,A,cx,2.7,0);rack(g,2.8,1.6,3.4,2.94,cx);box(g,3,.18,3.6,A,cx,4.54,0);rack(g,2.1,1.6,2.5,4.72,cx);box(g,2.3,.18,2.7,A,cx,6.32,0);cyl(g,.8,.8,.55,K.cream,cx,6.5,0);
+    const cap=grp(g,cx,7.05,0);put(cap,new T.SphereGeometry(.95,24,12,0,Math.PI*2,0,Math.PI/2),A,0,0,0);cyl(cap,.04,.04,1,K.ink,0,.9,0,8);const flag=box(cap,.8,.42,.05,K.red,.42,1.45,0);
+    const fx=cx-1.7, doors={};
+    for(const [n,z,w,h] of [[80,-1.62,.86,1.3],[22,0,1.35,2],[443,1.62,.86,1.3]]){put(g,arch(w+.24,h+.14,.05),A,fx,0,z);put(g,arch(w,h,.07),K.ink,fx,0,z);const leaf=put(g,arch(w-.08,h-.05,.1),n===22?K.sun:K.rock,fx,0,z);doors[n]=leaf;
+      const p=new T.Mesh(new T.PlaneGeometry(.92,.46),tex(160,80,(c,a,b)=>{c.fillStyle='#fff1de';c.fillRect(0,0,a,b);c.fillStyle='#2b1230';c.font='800 58px Unbounded,Figtree,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(n,a/2,b/2+4)}));p.rotation.y=-Math.PI/2;p.position.set(fx-.03,h+.32,z);g.add(p)}
+    /* sshd, the guard */
+    const gd=grp(g,-1.75,0,1.02);cyl(gd,.3,.4,.95,A,0,.08,0,16);ball(gd,.33,K.cream,0,1.22,0);cyl(gd,.4,.4,.07,K.ink,0,1.4,0,16);cyl(gd,.27,.29,.3,K.ink,0,1.45,0,16);const ey=grp(gd,0,1.22,0);ey.rotation.y=-.9;for(const e of [-.12,.12])ball(ey,.055,K.ink,e,0,.31);box(gd,.05,1.5,.05,K.ink,.02,0,.5);put(gd,new T.ConeGeometry(.1,.26,8),K.sun,.02,1.62,.5);
+    /* eyes only the impostor has */
+    const cut=own?own.length:0, ev=grp(g,cx-.95,3.8,1.2);ev.rotation.y=-.72;if(fake){for(const x of [-.72,.72]){const b=ball(ev,.6,K.white,x,0,.95);b.scale.z=.5;const u=ball(ev,.26,K.ink,x*.86,-.06,1.22);u.scale.z=.4;const br=box(ev,1.15,.22,.16,K.ink,x,.44,1.2);br.rotation.z=x<0?-.42:.42}ev.visible=false;cap.rotation.z=.12;flag.position.y-=.25;mats.length=cut}
+    own=null; return {g,doors,gd,ev,mats,cap};
+  }
+  const real=tower(false), fake=tower(true);
+  const base=fake.mats.map(m=>m.color.clone()), redC=new T.Color(K.red);
+
+  /* the bridge is the connection, the tunnel is encryption */
+  const br=grp(S), slabs=[], N=8, xa=X0+2.62, xb=X1-2.98, step=(xb-xa)/N;
+  for(let i=0;i<N;i++){const s=grp(br,xa+step*(i+.5),-2.2,0);box(s,step-.06,.26,1.9,K.cream,0,G-.26,0);for(const z of [-.85,.85])box(s,step-.06,.24,.16,K.teal,0,G,z);if(i%2)box(s,.5,1.6,1.3,K.rock2,0,G-1.86,0);slabs.push(s)}
+  const tun=grp(S,(xa+xb)/2,G,0); tun.scale.y=1.75;
+  const shellM=new T.MeshLambertMaterial({color:K.teal2,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}); const shell=new T.Mesh(new T.CylinderGeometry(1.02,1.02,xb-xa,24,1,true,0,Math.PI),shellM);shell.rotation.z=Math.PI/2;tun.add(shell);
+  const rings=[];for(let i=0;i<=N;i++){const r=put(tun,new T.TorusGeometry(1.04,.075,8,20,Math.PI),K.teal,xa+step*i-(xa+xb)/2,0,0);r.rotation.y=Math.PI/2;r.scale.setScalar(.001);rings.push(r)}
+
+  /* you */
+  const me=grp(S), meB=grp(me);
+  cyl(meB,.3,.44,.8,K.sun,0,.16,0,18);ball(meB,.34,K.skin,0,1.2,0);{const h=put(meB,new T.SphereGeometry(.37,20,10,0,Math.PI*2,0,Math.PI/2),K.red,0,1.24,0);h.scale.y=.85;const v=cyl(meB,.24,.24,.05,K.red,0,1.25,.3,16);v.scale.z=.9}for(const e of [-.12,.12]){ball(meB,.05,K.ink,e,1.15,.31);box(meB,.18,.18,.28,K.ink,e*1.3,0,.03)}
+  box(meB,.5,.36,.2,K.ink,-.1,.42,-.42);{const s=box(meB,.09,.95,.06,K.ink,0,.35,.36);s.rotation.z=.6;s.scale.y=.9}
+  me.scale.setScalar(1.12);
+
+  /* somebody trying to listen */
+  const spy=grp(S,.2,0,5.4);{const h=put(spy,new T.CylinderGeometry(.75,.45,.55,4,1),K.red,0,.24,0);h.rotation.y=Math.PI/4;h.scale.x=1.7;cyl(spy,.24,.34,.7,K.ink,.2,.45,0,14);ball(spy,.27,K.skin,.2,1.36,0);cyl(spy,.42,.42,.05,K.ink,.2,1.5,0,16);cyl(spy,.24,.26,.26,K.ink,.2,1.54,0,16);const t=cyl(spy,.12,.07,.95,K.sun,-.05,1.05,-.4,12);t.rotation.set(-1.15,0,.15)}
+  const sail=grp(S,3.2,0,9.4);{const h=put(sail,new T.CylinderGeometry(.7,.4,.45,4,1),K.cream,0,.2,0);h.rotation.y=Math.PI/4;h.scale.x=1.7;cyl(sail,.04,.04,2,K.ink,0,.4,0,8);const s=new T.Shape();s.moveTo(0,0);s.lineTo(1.05,0);s.lineTo(0,1.6);const m=new T.Mesh(new T.ShapeGeometry(s),new T.MeshLambertMaterial({color:K.white,side:T.DoubleSide}));m.position.set(.07,.65,0);m.castShadow=true;sail.add(m)}
+
+  /* fingerprints as badges: 5x5 mirrored tiles, a cousin of OpenSSH randomart */
+  const PAT=['10101','01110','11011','01110','10001'], PATF=['10101','11011','10101','01110','11011'];
+  function badge(p){const g=grp(S);const o=grp(g);box(o,2.5,2.5,.14,K.ink,0,-1.25,-.12);p.forEach((r,y)=>[...r].forEach((v,x)=>box(o,.4,.4,.16,v==='1'?K.sun:K.teal2,(x-2)*.45,(2-y)*.45-.2,0)));g.traverse(m=>{m.castShadow=false});g.visible=false;return g}
+  const bT=badge(PAT), bF=badge(PATF), bH=badge(PAT);
+  const POST=new T.Vector3(-.2,6.1,0), PH=new T.Vector3(X0-.1,5.1,-.9);
+
+  /* the key pair */
+  const key=grp(S), kO=grp(key);{put(kO,new T.TorusGeometry(.42,.13,10,24),K.sun,0,.62,0);const s=box(kO,.2,1.35,.2,K.sun,0,-1.12,0);box(kO,.36,.17,.18,K.sun,.24,-1.05,0);box(kO,.28,.17,.18,K.sun,.2,-.72,0)}
+  const lock=grp(S), lO=grp(lock);{const s=put(lO,new T.TorusGeometry(.37,.11,10,20,Math.PI),K.cream,0,.28,0);for(const x of [-.37,.37])cyl(lO,.11,.11,.35,K.cream,x,-.05,0,10);box(lO,1.15,.95,.42,K.sun,0,-.95,0);ball(lO,.13,K.ink,0,-.42,.2);box(lO,.1,.32,.06,K.ink,0,-.78,.2);lO.sh=s}
+  const note=grp(S);{box(note,1.05,.72,.06,K.white,0,-.36,0);for(const y of [.14,-.02])box(note,.46,.05,.02,K.ink,-.2,y,.04);const st=cyl(note,.2,.2,.04,K.sun,.27,-.1,.04,20);st.rotation.x=Math.PI/2;st.position.y=-.1;note.st=st}
+  for(const g of [key,lock,note]){g.visible=false;g.traverse(m=>m.receiveShadow=false)}
+
+  /* html labels that follow things */
+  const lab=[], L=(txt,at,cls='tag',al)=>{const e=document.createElement('div');e.className=cls;e.textContent=txt;$('#labels').append(e);const o={e,at,al,on:false,show(v,t){this.on=v;if(t)e.textContent=t;e.classList.toggle('on',v)}};lab.push(o);return o};
+  const v=new T.Vector3(), off=(o,x,y,z)=>()=>v.set(x,y,z).add(o.position);
+  const tags={home:L('Your laptop',()=>v.set(X0-.4,G-.9,3.2)),tower:L(HOST,()=>v.set(X1-.2,G-.9,3.5)),bH:L('Saved in known_hosts',off(bH,0,-1.5,0),'tag','t'),bT:L('Badge the tower shows',()=>v.set(POST.x,POST.y-1.5,POST.z),'tag','t'),key:L('Private key: stays here',off(key,0,1.25,0),'tag sun','b'),lock:L('Public key: give away',off(lock,0,-1.05,0),'tag sun','t'),note:L('Signed note',off(note,0,-.45,0),'tag','t')};
+  const bubs={guard:L('',()=>v.set(X1-1.75,G+2.15,1.02),'bub'),spy:L('',()=>v.set(spy.position.x,2.3,spy.position.z),'bub'),me:L('',()=>v.copy(me.position).add({x:0,y:2.1,z:0}),'bub')};
+
+  /* camera */
+  let W=1,H=1,th=.72,thT=.72,zoom=1; const aim=new T.Vector3(0,AY,0); let wob=0;
+  function frame(){const a=W/H,intro=document.body.classList.contains('intro');const nar=!intro&&W<560;let hw=nar?10.4:9.7,hh=8.5;far.visible=!intro;clouds[0].visible=clouds[2].visible=!intro;if(intro){hw=a>1?11.6:a>.65?11.9:9.6;hh=a>1?8.4:8}hh=Math.max(hh,hw/a);hw=hh*a;cam.left=-hw;cam.right=hw;cam.top=hh*(nar?1.07:1);cam.bottom=-hh*(nar?.93:1);
+    if(intro){const s=a>1?.12:0,u=a>1?.03:-.34;cam.left-=hw*s;cam.right-=hw*s;cam.top+=hh*u;cam.bottom+=hh*u}
+    cam.zoom=zoom;const t=th+wob;cam.position.set(aim.x-Math.sin(t)*20,aim.y+13.2,aim.z+Math.cos(t)*20);cam.lookAt(aim);cam.updateProjectionMatrix()}
+  const size=()=>{W=stage.clientWidth||1;H=stage.clientHeight||1;R.setSize(W,H,false);frame()}; const ro=new ResizeObserver(size); ro.observe(stage); size();
+  let drag=null; const el=R.domElement;
+  el.addEventListener('pointerdown',e=>{drag={x:e.clientX,t:thT};el.setPointerCapture(e.pointerId)});
+  el.addEventListener('pointermove',e=>{if(drag)thT=Math.max(.2,Math.min(1.15,drag.t-(e.clientX-drag.x)/W*1.6))});
+  for(const n of ['pointerup','pointercancel'])el.addEventListener(n,()=>drag=null);
+
+  let last=0, clock=0;
+  function draw(dt){clock+=dt;for(const t of tweens){if(t.id!==run){tweens.delete(t);continue}t.t+=dt*1000*dbg.speed;const k=Math.min(1,t.t/t.ms);t.fn(t.ease(k));if(k===1){tweens.delete(t);t.r()}}
+    const c=calm?0:clock;th+=(thT-th)*Math.min(1,dt*7);wob=Math.sin(c*.35)*.025;frame();
+    for(const r of rip){const k=(c*.16+r.o)%1;r.m.scale.setScalar(r.s*(1.04+k*.22));r.m.material.opacity=calm?.2:.42*(1-k)*Math.min(1,k*6)}
+    for(const l of leds)l.m.color.setHex(Math.sin(c*l.s+l.p)>-.2?K.sun:0x7a4a2a);
+    clouds.forEach((q,i)=>q.position.x+=calm?0:dt*(.05+i*.02));spy.position.y=Math.sin(c*1.3)*.06;spy.rotation.z=Math.sin(c*1.1)*.03;sail.position.y=Math.sin(c)*.06;sail.position.x=3.2+Math.sin(c*.07)*1.2;
+    for(const [g,p] of [[bT,0],[bF,0],[bH,1],[key,2],[lock,3],[note,4]]){g.quaternion.copy(cam.quaternion);g.children[0].position.y=Math.sin(c*1.6+p)*.07}
+    kO.rotation.y=Math.sin(c*.9)*.5;lO.rotation.y=key.fix?0:Math.sin(c*.9+1)*.35;
+    seaM.color.copy(bg);farM.color.copy(bg).lerp(WHITE,.2);farM2.color.copy(bg).lerp(WHITE,.1);R.render(S,cam);
+    for(const o of lab){if(!o.on)continue;const p=o.at().project(cam);const w=o.e.offsetWidth,h=o.e.offsetHeight,x=Math.max(8,Math.min(W-w-8,(p.x*.5+.5)*W-w/2)),bub=o.e.classList.contains('bub');let y=(-p.y*.5+.5)*H-(bub?h+8:o.al==='t'?-3:o.al==='b'?h+3:h/2);y=Math.max(64,Math.min(H-h-8,y));o.e.style.transform=`translate(${x|0}px,${y|0}px)`}}
+  function loop(t){requestAnimationFrame(loop);if(document.hidden||dbg.hold)return;const dt=Math.min(.1,(t-last)/1000||.016);last=t;draw(dt)} requestAnimationFrame(loop);
+  dbg.draw=draw;
+
+  /* moves the levels can ask for */
+  const meAt=(x,z=0)=>me.position.set(x,G,z), HOMEX=X0+1.75, face=a=>me.rotation.y=a; let meX=HOMEX;
+  const cur=()=>api.isFake?fake:real;
+  const api={isFake:false,
+    level(n){tweens.clear();api.isFake=n===2;real.g.position.y=n===2?-12:G;fake.g.position.y=n===2?G:-12;fake.g.rotation.z=0;fake.ev.visible=false;fake.mats.forEach((m,i)=>m.color.copy(base[i]));for(const t of [real,fake]){t.doors[22].position.y=0;t.gd.rotation.y=0}
+      slabs.forEach(s=>s.position.y=n?-2.2:0);rings.forEach(r=>r.scale.setScalar(n?.001:1));shellM.opacity=n?0:.3;meX=n?HOMEX:-1.2;meAt(meX,n?.4:0);me.visible=true;face(n?-.5:Math.PI/2);key.fix=false;
+      for(const g of [bT,bF,bH,key,lock,note])g.visible=false;for(const o of lab)o.show(false);bH.position.copy(PH);bT.position.copy(POST);bF.position.copy(POST);for(const b of [bT,bF,bH])b.scale.setScalar(1);if(n===2){bH.visible=true;tags.bH.show(true)}
+      if(n){tags.home.show(true);tags.tower.show(true)}lO.sh.position.y=.28;const a=bg.clone(),b=new T.Color(SEA[n]);aim.set(0,AY,0);zoom=1;thT=.72;tw(900,k=>bg.copy(a).lerp(b,k))},
+    look(x=0,y=AY,z=1){const a=aim.clone(),q=zoom,narrow=W<560;const Z=narrow?z:1+(z-1)*.7;return tw(900,k=>{aim.set(mix(a.x,x,k),mix(a.y,y,k),0);zoom=mix(q,Z,k)})},
+    async bridge(up){const n=slabs.length,from=slabs.map(s=>s.position.y);await tw(up?1100:700,k=>slabs.forEach((s,i)=>{const d=up?i:n-1-i,t=Math.max(0,Math.min(1,k*(1+.09*n)-d*.09));s.position.y=mix(from[i],up?0:-2.2,up?back(t):t)}),lin)},
+    async tunnel(on){const f=rings[0].scale.x;await tw(on?1000:400,k=>{rings.forEach((r,i)=>{const t=on?Math.max(.001,back(Math.max(0,Math.min(1,k*1.8-i*.1)))):Math.max(.001,f*(1-k));r.scale.setScalar(t)});shellM.opacity=on?.32*k:.32*(1-k)*(f>.5?1:0)},lin)},
+    async walk(x,ms){const a=meX,z=me.position.z;face(x>a?Math.PI/2:-Math.PI/2);await tw(ms||Math.abs(x-a)*230,k=>{meX=mix(a,x,k);meAt(meX,mix(z,0,Math.min(1,k*4)));meB.position.y=calm?0:Math.abs(Math.sin(meX*3.4))*.2;meB.rotation.z=calm?0:Math.sin(meX*3.4)*.07},lin);meB.position.y=0;meB.rotation.z=0},
+    door(open){const d=cur().doors[22],a=d.position.y;return tw(600,k=>d.position.y=mix(a,open?-2.05:0,k))},
+    async enter(){await api.walk(X1-1.6);await api.door(true);await api.walk(X1-.4,500);me.visible=false;await api.door(false)},
+    say(w,t){bubs[w].show(!!t,t||' ')},
+    async pop(b){b.visible=true;await tw(500,k=>b.scale.setScalar(Math.max(.001,back(k))),lin)},
+    async badge(f){await api.pop(f?bF:bT);tags.bT.show(true)},
+    async save(f){const s=f?bF:bT;tags.bT.show(false);bH.visible=!f;if(f)return;bH.position.copy(POST);await tw(1100,k=>{bH.position.lerpVectors(POST,PH,k);bH.position.y+=Math.sin(k*Math.PI)*1.6});tags.bH.show(true)},
+    hideBadge(){bT.visible=bF.visible=false;tags.bT.show(false)},
+    async forget(){tags.bH.show(false);await tw(500,k=>bH.scale.setScalar(Math.max(.001,1-k)));bH.visible=false;bH.scale.setScalar(1)},
+    nod(){const g=cur().gd;return tw(700,k=>g.rotation.y=Math.sin(k*Math.PI*4)*.5*(1-k),lin)},
+    async reveal(){fake.ev.visible=true;tags.tower.show(true,'Impostor');tags.tower.e.classList.add('red');await tw(700,k=>{fake.mats.forEach((m,i)=>m.color.copy(base[i]).lerp(redC,k*.72));fake.g.rotation.z=Math.sin(k*18)*.03*(1-k)+.04*k},lin)},
+    async swap(){await tw(1300,k=>{fake.g.position.y=mix(G,-12,k);fake.g.rotation.z=mix(.04,-.1,k)});api.isFake=false;tags.tower.e.classList.remove('red');tags.tower.show(true,HOST);await tw(1300,k=>real.g.position.y=mix(-12,G,k),out)},
+    async keys(){key.position.set(X0+.95,5,-.9);lock.position.set(X0-1.35,5,-.9);await api.pop(key);tags.key.show(true);await api.pop(lock);tags.lock.show(true)},
+    async sendLock(){tags.lock.show(false);const a=lock.position.clone(),b=new T.Vector3(X1-3.1,G+1.15,-.95);key.fix=true;await tw(1700,k=>{lock.position.lerpVectors(a,b,k);lock.position.y+=Math.sin(k*Math.PI)*1.2;lock.scale.setScalar(mix(1,.8,k))})},
+    async sign(){note.visible=true;note.st.visible=false;note.position.set(X0+.95,2.6,1.6);note.scale.setScalar(1);tags.note.show(true,'One-time note');await wait(700);const y=key.position.y;await tw(450,k=>key.position.y=mix(y,3.7,Math.sin(k*Math.PI)),lin);key.position.y=y;note.st.visible=true;tags.note.show(true,'Signed note');await wait(500);const a=note.position.clone(),b=new T.Vector3(X1-3.1,G+1.6,-.3);await tw(1700,k=>note.position.lerpVectors(a,b,k));await wait(250);const s=lO.sh;tags.note.show(false);await tw(400,k=>{note.scale.setScalar(Math.max(.001,1-k));s.position.y=.28+.24*k});note.visible=false},
+    fixLabels(){tags.tower.e.classList.remove('red');tags.tower.e.textContent=HOST}
+  };
+  return api;
+}
+const stub=new Proxy({},{get:()=>()=>Promise.resolve()});
+const real3=city(), C=real3||stub; live=!!real3; if(!real3)$('#nogl').hidden=false;
+
+/* ---------- words to learn ---------- */
+const WORDS={1:[['SSH','A safe way to control another computer from your terminal. Short for Secure Shell.'],['Server','A computer that stays on and waits for others to connect.'],['user@host','Who you are on that server, then which server. In asha@tower.ssh.site, asha is only a username.'],['Port 22','The door SSH uses. Websites use doors 80 and 443.'],['sshd','The program on the server that answers the door.'],['Fingerprint','A short code for the server’s own key, used to check that you reached the right one.'],['known_hosts','The file on your laptop that remembers servers you have accepted.'],['Encryption','Scrambling data so only the two ends can read it.']],
+2:[['Host key','The server’s own key. Its fingerprint should stay the same on every visit.'],['Man in the middle','Someone who pretends to be the server so you hand over your password.'],['ssh-keygen -R','Makes your laptop forget a server. Use it only after someone you trust confirms the change.']],
+3:[['Private key','The half that stays on your laptop. Never send it to anyone.'],['Public key','The half you can put on any server. It can check your signature but can’t copy it.'],['authorized_keys','The file on the server that lists which public keys may log in.'],['Signature','Proof made with the private key. The server checks it with the public key.'],['Passphrase','An extra password that locks the private key file, in case your laptop is stolen.']]};
+const NAMES={1:'Log in',2:'Copycat',3:'Keys'};
+
+/* ---------- terminal ---------- */
+const log=$('#log'), cli=$('#cli'), ps=$('#ps'); new ResizeObserver(()=>log.scrollTop=log.scrollHeight).observe(log); let pend=null, level=0, done={}, answer='', past=[], pi=0, prompt='player@laptop:~$', ctx={};
+try{done=JSON.parse(localStorage.getItem('ssh-city')||'{}')||{}}catch(e){}
+const put=(t,c='')=>{const d=document.createElement('div');d.className=c;d.textContent=t;log.append(d);log.scrollTop=log.scrollHeight;return d};
+const brief=(t,w)=>{$('#task').textContent=t;$('#why').innerHTML=w;$('#brief').scrollTop=0};   /* fixed strings from this file only */
+const why=w=>$('#why').innerHTML=w;
+const facts=o=>{$('#facts').innerHTML=Object.entries(o).map(([k,v])=>`<dt>${k}</dt><dd${v[1]?' class="hot"':''}>${v[0]}</dd>`).join('')};
+const lockUI=b=>{$('#run').disabled=b;$('#chips').querySelectorAll('button').forEach(x=>x.disabled=b)};
+function chips(list,ans){answer=ans||'';const box=$('#chips');box.innerHTML='';for(const c of list){const b=document.createElement('button');b.type='button';b.textContent=c.t||c;if(c.act){b.className='act';b.onclick=()=>send(c.act,true)}else b.onclick=()=>{const s=c.t||c,v=cli.value;cli.value=c.full?s:v&&!v.endsWith(' ')&&!v.endsWith('@')&&s!=='@'?v+' '+s:v+s;if(!touch)cli.focus()};box.append(b)}
+  if(ans){const h=document.createElement('button');h.type='button';h.className='help';h.textContent='Show answer';h.onclick=()=>{cli.value=answer;if(!touch)cli.focus()};box.append(h)}}
+function ask(mode,list,ans,label){chips(list,ans);cli.className=mode==='pw'?'pw':'';cli.value='';ps.textContent=mode==='cmd'?prompt:mode==='pw'?'password:':'yes or no:';cli.placeholder=mode==='cmd'?(touch?'Tap the words':'Type a command'):'';lockUI(false);if(!touch)cli.focus();return new Promise(r=>pend={r,mode,id:run})}
+function send(t,quiet){if(!pend)return;const p=pend;pend=null;t=t.trim();if(!quiet){if(p.mode==='cmd'){const d=put('','in'),i=document.createElement('i');i.textContent=prompt+' ';d.append(i,t);if(t){past.push(t);pi=past.length}}else if(p.mode==='yn')put(t,'in')}cli.value='';lockUI(true);log.scrollTop=log.scrollHeight;p.r(t)}
+$('#line').addEventListener('submit',e=>{e.preventDefault();send(cli.value)});
+cli.addEventListener('keydown',e=>{if(!pend||pend.mode!=='cmd'||!/^Arrow(Up|Down)$/.test(e.key)||!past.length)return;e.preventDefault();pi=Math.max(0,Math.min(past.length,pi+(e.key==='ArrowUp'?-1:1)));cli.value=past[pi]||''});
+$('#term').addEventListener('click',e=>{if(!touch&&!getSelection().toString()&&!e.target.closest('button'))cli.focus()});
+
+/* commands that work at any time */
+function builtin(c){const a=c.split(/\s+/),k=a[0];
+  if(!c)return true;
+  if(k==='clear'){log.innerHTML='';return true}
+  if(k==='help'){put('Useful here: ssh, ssh-keygen, ssh-copy-id, ls ~/.ssh, cat, whoami, clear');return true}
+  if(k==='whoami'){put('player');why('On your laptop you are <b>player</b>. On the tower your username is <b>asha</b>. The two can be different.');return true}
+  if(k==='pwd'){put('/home/player');return true}
+  if(k==='ls'){put(/\.ssh/.test(c)?[ctx.known&&'known_hosts',ctx.keys&&'id_ed25519  id_ed25519.pub'].filter(Boolean).join('  ')||'(empty)':'letter.txt');return true}
+  if(k==='cat'){if(/known_hosts/.test(c))put(ctx.known?HOST+' ssh-ed25519 AAAAC3Nz… (the tower’s host key)':'cat: known_hosts: No such file or directory');
+    else if(/id_ed25519\.pub/.test(c))put(ctx.keys?'ssh-ed25519 AAAAC3NzaC1lZDI1… player@laptop':'cat: id_ed25519.pub: No such file or directory');
+    else if(/id_ed25519/.test(c)){put(ctx.keys?'-----BEGIN OPENSSH PRIVATE KEY-----\n(hidden)':'cat: id_ed25519: No such file or directory');if(ctx.keys)why('That’s your <b>private key</b>. Never paste it into a chat, a website or a GitHub repo.')}
+    else if(/letter/.test(c))put('Welcome! Username: '+USER+'  Server: '+HOST+'  Password: '+PASS+'\nFingerprint: '+REAL);else put('cat: '+(a[1]||'')+': No such file or directory');return true}
+  if(/^(scp|rsync|sftp)$/.test(k)&&/id_ed25519(?!\.pub)/.test(c)){put('Stopped by the game: that is your private key.','bad');why('The private key never leaves your laptop. Send the <b>public</b> half with <code>ssh-copy-id</code>.');return true}
+  if(k==='telnet'){put('Trying '+HOST+'… stopped by the game.','bad');why('<b>Telnet</b> did this job before SSH, but it sends everything as plain text, passwords included.');return true}
+  if(k==='exit'){put('You are already on your own laptop.');return true}
+  return false}
+async function cmd(list,ans){for(;;){const c=await ask('cmd',list,ans);if(!builtin(c))return c}}
+
+/* read an ssh-style command the way OpenSSH would; returns the target, or prints why it can't */
+function target(c,tool='ssh'){const a=c.split(/\s+/);if(a[0]!==tool){put(TOOLS.test(a[0])?a[0]+' is a real command, but it isn’t what this step needs.':a[0]+': command not found','bad');why('That isn’t the command for this step. Start with <code>'+tool+'</code>.');return null}
+  let port=22,dest='';for(let i=1;i<a.length;i++){if(a[i]==='-p')port=+a[++i];else if(/^-p\d+$/.test(a[i]))port=+a[i].slice(2);else if(a[i]==='-i')i++;else if(/^-/.test(a[i]))continue;else if(!dest)dest=a[i]}
+  if(!dest){put('usage: '+tool+' [user@]host','bad');why('Add who you are and where you’re going: <code>user@host</code>.');return null}
+  if(/^@|@$/.test(dest)||a.includes('@')){put('usage: '+tool+' [user@]host','bad');why('Write the username, the @ and the server with no spaces between them.');return null}
+  const at=dest.lastIndexOf('@'),user=at<0?'player':dest.slice(0,at),host=dest.slice(at+1);
+  if(host!==HOST){put(tool+': Could not resolve hostname '+host+': Name or service not known','bad');why(host===USER?'<b>asha</b> is a person, not a place. The server’s address goes after the @.':'No server has that name. After the @ comes the full address: <code>'+HOST+'</code>.');return null}
+  return {user,host,port,none:at<0}}
+async function reach(list,ans,tool){for(;;){const c=await cmd(list,ans),t=target(c,tool);if(!t)continue;
+  if(t.port!==22){put([80,443].includes(t.port)?'kex_exchange_identification: Connection closed by remote host':'ssh: connect to host '+HOST+' port '+t.port+': Connection refused','bad');why([80,443].includes(t.port)?'Door '+t.port+' is for websites. SSH waits behind door <b>22</b>.':'Nobody answers at door '+t.port+'. SSH waits behind door <b>22</b>, which it uses by default.');await C.nod();continue}
+  if(t.user!==USER){await C.bridge(true);C.say('guard','I don’t know '+(t.user.length>12?'you':t.user)+'.');await C.nod();put(t.user+'@'+HOST+': Permission denied (publickey,password).','bad');why(t.none?'You didn’t say who you are, so SSH used your laptop’s username, <b>player</b>. The tower doesn’t know player.':'The tower has no user with that name. Your letter says <b>asha</b>.');await wait(1300);C.say('guard');await C.bridge(false);continue}
+  return t}}
+async function password(list){for(let n=0;;n++){const p=await ask('pw',list||[{t:PASS,full:true}],'');put(USER+'@'+HOST+'’s password:');if(list==='any'||p===PASS)return p;put('Permission denied, please try again.','bad');why('Wrong password. It’s in the letter: <code>'+PASS+'</code>. Nothing shows while you type, and that’s normal.');await C.nod()}}
+const TOOLS=/^(ssh|ssh-keygen|ssh-copy-id|scp|sftp|rsync)$/, LINE='ssh '+USER+'@'+HOST;
+const firstTime=fp=>{put('The authenticity of host \''+HOST+'\' can\'t be established.\nED25519 key fingerprint is '+fp+'.\nThis key is not known by any other names.\nAre you sure you want to continue connecting (yes/no)?')};
+async function yesno(){for(;;){const a=(await ask('yn',['yes','no'])).toLowerCase();if(/^(yes|no)$/.test(a))return a==='yes';put("Please type 'yes' or 'no':")}}
+
+/* ---------- level 1: log in ---------- */
+async function one(){
+  const F={Username:[USER],Server:[HOST]}; facts(F);
+  brief('Cross to the tower','The tower is a <b>server</b>: a computer that stays on and waits for visitors. Type <code>ssh</code>, then who you are, then <b>@</b>, then where you’re going.');
+  for(;;){
+    await reach(['@',HOST,'ssh',USER],LINE);
+    why('A connection is opening to <b>door 22</b>, the one SSH uses. Doors 80 and 443 are for websites.');
+    await C.bridge(true); C.look(1.2,4.3,1.12); C.say('guard','Welcome. Here’s my badge.'); await C.badge(false); await wait(900); C.say('guard');
+    firstTime(REAL); facts({...F,'Fingerprint in your letter':[REAL,1]});
+    brief('Is this the real tower?','It’s your first visit, so your laptop can’t recognise this server yet. Compare the fingerprint in the terminal with the one in your letter.');
+    const y=await yesno();
+    if(y)break;
+    put('Host key verification failed.','bad'); C.hideBadge(); await C.bridge(false); C.look(); facts(F);
+    brief('Cross to the tower','Saying no is always safe. This time the fingerprint <b>did</b> match your letter, so connect again and accept it.');
+  }
+  put('Warning: Permanently added \''+HOST+'\' (ED25519) to the list of known hosts.','good'); ctx.known=true; C.look(); C.save(false);
+  why('Your laptop saves the badge in a file called <b>known_hosts</b>, so it will recognise the tower next time.'); await wait(1500);
+  await C.tunnel(true); C.hideBadge(); C.say('spy','I can’t see inside!');
+  facts({...F,Password:[PASS,1]}); brief('Prove that you’re asha','The tunnel is <b>encrypted</b>: people outside can’t read what passes through. Now type your password. Nothing shows while you type, and that’s normal.');
+  await password(); C.say('spy'); await inside();
+  finish(1,'You logged in','You typed one line and four things happened: your laptop found the server, checked its badge, sealed the tunnel and proved who you are.');
+}
+async function inside(){put('Welcome to '+HOST+'!','good');prompt=USER+'@tower:~$';ps.textContent=prompt;brief('You’re in','Look at the prompt: it now says <b>asha@tower</b>. Whatever you type next would run on the server, not on your laptop.');chips([]);await C.enter();await wait(900)}
+
+/* ---------- level 2: the copycat ---------- */
+async function two(){
+  ctx.known=true; let swapped=false; const F={Username:[USER],Server:[HOST],Password:[PASS]}; facts(F);
+  brief('Visit the tower again','A new day. Your laptop remembers the tower’s badge from last time. Use the same command as before.');
+  let list=['@',HOST,'ssh',USER], ans=LINE, bridged=false;
+  for(;;){
+    const c=await cmd(list,ans);
+    if(c==='ASK'){ /* the good move */
+      put('You called the admin.','good');await wait(500);put('Admin: “We changed nothing. Our fingerprint is still '+REAL+'. Whoever that is, it isn’t us. Blocking them now.”','msg');
+      brief('Caught','The admin gave you the real fingerprint, and it doesn’t match. That tower is an <b>impostor</b> waiting for your password.');await C.reveal();await wait(900);C.hideBadge();await C.tunnel(false);if(bridged)await C.bridge(false);bridged=false;await C.swap();swapped=true;C.look();
+      brief('Now visit the real tower','The impostor is gone. Connect once more and watch what the terminal says this time.');list=['@',HOST,'ssh',USER];ans=LINE;continue}
+    if(/^ssh-keygen\s+-R/.test(c)){
+      if(!c.includes(HOST)){put('usage: ssh-keygen -R hostname','bad');continue}
+      if(!ctx.known){put('Host '+HOST+' not found in /home/player/.ssh/known_hosts');continue}
+      put('# Host '+HOST+' found: line 1\n/home/player/.ssh/known_hosts updated.');ctx.known=false;await C.forget();
+      brief('The warning is gone. Is the danger?','You made your laptop <b>forget</b> the real badge, so it can’t warn you any more. Many people paste this command without checking first.');list=[{t:'Ask the admin',act:'ASK'},{t:LINE,full:true}];ans='';if(swapped){list=['@',HOST,'ssh',USER];ans=LINE}continue}
+    const t=target(c);if(!t)continue;
+    if(t.port!==22||t.user!==USER){put(t.user!==USER?t.user+'@'+HOST+': Permission denied (publickey,password).':'ssh: connect to host '+HOST+' port '+t.port+': Connection refused','bad');why('Use <b>asha</b> as the username and leave the port out.');continue}
+    if(!bridged){await C.bridge(true);bridged=true}
+    if(swapped){ if(!ctx.known){await C.badge(false);firstTime(REAL);facts({...F,'Fingerprint from the admin':[REAL,1]});brief('Compare it properly this time','Your laptop forgot the badge, so it asks again. Check it against the one the admin gave you.');if(!await yesno()){put('Host key verification failed.','bad');C.hideBadge();continue}ctx.known=true;await C.save(false)}
+      put('(host key matches known_hosts)','good');await C.tunnel(true);C.hideBadge();facts({...F,Password:[PASS,1]});brief('No warning this time','The badge matches the one your laptop saved, so SSH stays quiet. Enter your password.');await password();await inside();
+      return finish(2,'You caught the copycat','Most people meet that warning, get annoyed and make it disappear. You checked with a person first. Sometimes the cause is harmless, like a reinstalled server, but you only know once you ask.')}
+    C.say('guard','Come in, come in!');await C.badge(true);await wait(900);C.say('guard');
+    if(ctx.known){
+      put('WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!','warn');put('IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!\nThe fingerprint for the ED25519 key sent by the remote host is\n'+FAKE+'\nPlease contact your system administrator.\nHost key verification failed.','bad');
+      brief('The badges don’t match','Compare the badge you saved with the one the tower shows. SSH has <b>refused</b> to continue. What will you do?');list=[{t:'Ask the admin',act:'ASK'},{t:'ssh-keygen -R '+HOST,full:true}];ans='';continue}
+    firstTime(FAKE);brief('It looks like a first visit','Your laptop has nothing to compare with now. Your letter says the fingerprint is <code>'+REAL.slice(0,19)+'…</code>');
+    if(!await yesno()){put('Host key verification failed.','bad');brief('Good instinct','Now find out what’s going on before you try again.');list=[{t:'Ask the admin',act:'ASK'},{t:LINE,full:true}];ans='';continue}
+    put('Warning: Permanently added \''+HOST+'\' (ED25519) to the list of known hosts.');C.save(true);await C.tunnel(true);
+    brief('Enter your password?','The tunnel is encrypted, but encryption doesn’t tell you <b>who is at the other end</b>.');
+    const p=await ask('pw',[{t:PASS,full:true},{t:'Ask the admin',act:'ASK'}],'');if(p==='ASK'){pend=null;put('^C','in');put('You stopped just in time.','good');list=[{t:'Ask the admin',act:'ASK'}];continue}
+    put(USER+'@'+HOST+'’s password:');await C.reveal();C.say('guard','Thanks for the password!');await wait(1700);
+    return lose()}
+}
+function lose(){sheet(`<h2 id="cardT">The copycat has your password</h2><p>You deleted the saved badge, accepted a new one without checking and typed your password. The tunnel was encrypted, but it led to the wrong tower.</p><p>When you see that warning, ask someone you trust before you do anything else.</p><div class="row"><button class="btn" data-go="2">Try again</button></div>`,'lose')}
+
+/* ---------- level 3: lock and key ---------- */
+async function three(){
+  ctx.known=true; const F={Username:[USER],Server:[HOST]}; facts({});
+  brief('Make a lock and a key','Passwords can be guessed or stolen. A <b>key pair</b> is safer. <code>ssh-keygen</code> makes one, <code>-t</code> picks the type, and <code>ed25519</code> is the modern type.');
+  for(;;){const c=await cmd(['-t','ssh-keygen','ed25519'],'ssh-keygen -t ed25519'),a=c.split(/\s+/);
+    if(a[0]!=='ssh-keygen'){put(TOOLS.test(a[0])?a[0]+' is a real command, but you need a key first.':a[0]+': command not found','bad');why('For this step, start with <code>ssh-keygen</code>.');continue}
+    const i=a.indexOf('-t');if(i>0&&a[i+1]!=='ed25519'){put(a[i+1]?(a[i+1]==='rsa'?'rsa works too, but this level uses ed25519.':'unknown key type '+a[i+1]):'option requires an argument -- t','bad');why('After <code>-t</code>, write <code>ed25519</code>. Its keys are short and strong.');continue}
+    if(i<0&&a.length>1){put('unknown option','bad');why('Try <code>ssh-keygen -t ed25519</code>.');continue}break}
+  put('Generating public/private ed25519 key pair.');await C.keys();ctx.keys=true;
+  put('Your identification has been saved in /home/player/.ssh/id_ed25519\nYour public key has been saved in /home/player/.ssh/id_ed25519.pub','good');
+  facts({...F}); brief('Put the padlock on the tower','The <b>key</b> is private and never leaves your laptop. The <b>padlock</b> is public, so any server can have it. <code>ssh-copy-id</code> delivers it.');
+  put('(The real command also offers a passphrase to protect the key. Say yes to that.)');
+  await reach(['ssh-copy-id','@',HOST,USER],'ssh-copy-id '+USER+'@'+HOST,'ssh-copy-id');
+  await C.bridge(true);await C.tunnel(true);facts({...F,Password:[PASS,1]});brief('One last password','The tower still has to be sure it’s you before it accepts your padlock.');await password();
+  C.say('guard','I’ll hang it by the door.');await C.sendLock();put('Number of key(s) added: 1','good');await wait(700);C.say('guard');await C.tunnel(false);await C.bridge(false);
+  facts(F);brief('Now walk in without a password','Your padlock is in a file on the server called <b>authorized_keys</b>. Connect the normal way and watch your key.');
+  await reach(['@',HOST,'ssh',USER],LINE);await C.bridge(true);await C.tunnel(true);
+  brief('Your key signs a note','The note works for this connection only. The padlock can <b>check</b> the signature but can’t make one. Notice that the key itself stays home.');
+  C.look();await C.sign();put('Authenticated using your key. No password needed.','good');await inside();
+  finish(3,'No more passwords','Your private key never crossed the bridge. Only a signed note did, so there was no password for anyone to steal.');
+}
+
+/* ---------- sheets, levels, saving ---------- */
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const wordList=n=>'<dl>'+WORDS[n].map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')+'</dl>';
+let backTo=null;
+function sheet(h,c=''){backTo=document.activeElement;const k=$('#card');k.className=c;k.innerHTML=h;$('#sheet').hidden=false;k.scrollTop=0;k.querySelector('button')?.focus({preventScroll:true})}
+function shut(){$('#sheet').hidden=true;if(backTo&&backTo.isConnected&&!touch)backTo.focus()}
+function finish(n,t,p){done[n]=1;save();tabs();
+  const last=n===3;sheet(`<h2 id="cardT">${t}</h2><p>${p}</p>`+(last?`<div class="cmds"><div><code>ssh user@host</code><br>Connect to a server.</div><div><code>ssh-keygen -t ed25519</code><br>Make a key pair.</div><div><code>ssh-copy-id user@host</code><br>Put your public key on a server.</div></div><p>These three work in a real terminal too. Planned next levels: tunnels, jump hosts and stopping bots.</p>`:'')+wordList(n)+`<div class="row">${last?'':`<button class="btn" data-go="${n+1}">Play level ${n+1}</button>`}<button class="${last?'btn':'plain'}" data-go="${last?1:n}">${last?'Play from level 1':'Replay'}</button></div>`)}
+$('#sheet').addEventListener('click',e=>{const g=e.target.dataset.go;if(g)go(+g);else if(e.target.dataset.shut!==undefined)shut()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden&&$('#card [data-shut]'))shut()});
+$('#wordsBtn').onclick=()=>sheet(`<h2 id="cardT">Words</h2>`+[1,2,3].map(n=>`<h3>${NAMES[n]}</h3>`+wordList(n)).join('')+`<div class="row"><button class="btn" data-shut>Back to the game</button></div>`);
+function save(){try{localStorage.setItem('ssh-city',JSON.stringify(done))}catch(e){}}
+function tabs(){$('#levels').innerHTML=[1,2,3].map(n=>`<button data-l="${n}" aria-current="${n===level}" class="${done[n]?'ok':''}">${NAMES[n]}</button>`).join('')}
+$('#levels').onclick=e=>{const b=e.target.closest('[data-l]');if(b)go(+b.dataset.l)};
+function go(n){run++;pend=null;level=n;ctx={};prompt='player@laptop:~$';past=[];pi=0;$('#sheet').hidden=true;document.body.classList.remove('intro');log.innerHTML='';facts({});C.fixLabels();C.level(n);tabs();[0,one,two,three][n]()}
+$('#play').onclick=()=>go(1);
+window.claude?.hot?.snapshot?.(()=>({level,done}));
+const boot=d=>{if(d&&d.done)done=d.done;tabs();C.level(0);if(d&&d.level)go(d.level)};
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
