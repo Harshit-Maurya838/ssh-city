@@ -138,3 +138,98 @@ test("the right password enters the tower and wins", () => {
     "enter-tower",
   ]);
 });
+
+/** Plays a whole run and keeps every beat, from the first brief to the last. */
+function run(...inputs: string[]) {
+  let { state, beats } = start(1);
+  const steps = [state.step];
+  for (const input of inputs) {
+    const turn = play(state, input);
+    state = turn.state;
+    beats = [...beats, ...turn.beats];
+    steps.push(state.step);
+  }
+  return { state, beats, steps };
+}
+
+const wonWorld = {
+  knownHost: "real",
+  impostor: false,
+  bridgeUp: true,
+  tunnelSealed: true,
+  hasKeyPair: false,
+  padlockOnTower: false,
+};
+
+test("a perfect run wins in three lines without an error", () => {
+  const { state, beats, steps } = run(LINE, "yes", PASSWORD);
+  expect(steps).toEqual(["connect", "check-badge", "password", "done"]);
+  expect(state).toMatchObject({ outcome: "won", world: wonWorld });
+  expect(beats.filter((beat) => beat.kind === "line" && beat.tone === "bad")).toEqual([]);
+});
+
+test("a run with every mistake can still be won", () => {
+  const { state, beats, steps } = run(
+    "",
+    "hello",
+    "ssh-keygen",
+    "ssh",
+    "ssh asha",
+    "ssh asha@tower",
+    `ssh asha @ ${HOST}`,
+    `ssh -z asha@${HOST}`,
+    `ssh -p abc asha@${HOST}`,
+    `ssh -p 80 asha@${HOST}`,
+    `ssh -p 2222 asha@${HOST}`,
+    `ssh ${HOST}`,
+    `ssh bob@${HOST}`,
+    LINE,
+    "maybe",
+    "no",
+    LINE,
+    "yes",
+    "",
+    "wrong",
+    PASSWORD,
+  );
+  expect(steps).toEqual([
+    ...Array(14).fill("connect"),
+    "check-badge",
+    "check-badge",
+    "connect",
+    "check-badge",
+    "password",
+    "password",
+    "password",
+    "done",
+  ]);
+  expect(state).toMatchObject({ outcome: "won", world: wonWorld });
+  // Two refused users, one "no" and the final visit: up four times, down three.
+  const bridge = outline(beats).filter((row) => row.startsWith("bridge"));
+  expect(bridge).toEqual([
+    ...Array(3).fill(["bridge true", "bridge false"]).flat(),
+    "bridge true",
+  ]);
+});
+
+test("saying no saves nothing, and the next try can say yes", () => {
+  const refused = run(LINE, "no", "ls ~/.ssh");
+  expect(refused.state).toEqual(start(1).state);
+  expect(refused.beats.at(-1)).toEqual({ kind: "line", text: "(empty)" });
+
+  const recovered = run(LINE, "no", LINE, "yes", PASSWORD);
+  expect(recovered.state).toEqual(run(LINE, "yes", PASSWORD).state);
+});
+
+test("text typed at the password prompt is never echoed or kept", () => {
+  const { state, beats, steps } = run(LINE, "yes", "hunter2");
+  expect(steps.at(-1)).toBe("password");
+  expect(JSON.stringify(beats)).not.toContain("hunter2");
+  expect(JSON.stringify(state)).not.toContain("hunter2");
+});
+
+test("the real password never appears in a terminal line or a hint", () => {
+  const { beats } = run(LINE, "yes", "hunter2", PASSWORD);
+  const printed = beats.filter((beat) => beat.kind === "line" || beat.kind === "why");
+  expect(JSON.stringify(printed)).not.toContain(PASSWORD);
+});
