@@ -36,6 +36,7 @@ export const materials = {
   skin: lambert(0xf2b28c),
 };
 export const ledMaterial = new MeshBasicMaterial({ color: 0xffcf33 });
+export const ledOffMaterial = new MeshBasicMaterial({ color: 0x7a4a2a });
 export const tunnelMaterial = new MeshLambertMaterial({
   color: 0x2c8d92,
   transparent: true,
@@ -43,11 +44,11 @@ export const tunnelMaterial = new MeshLambertMaterial({
   side: DoubleSide,
   depthWrite: false,
 });
-export const rippleMaterial = new MeshBasicMaterial({
-  color: 0xffffff,
-  transparent: true,
-  opacity: 0.2,
-});
+/** One for each phase, because they fade at different times. */
+export const rippleMaterials = [0, 1, 2].map(
+  () =>
+    new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2 }),
+);
 export const cloudMaterial = new MeshLambertMaterial({
   color: 0xffffff,
   emissive: 0xffffff,

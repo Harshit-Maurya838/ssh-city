@@ -163,3 +163,25 @@ test("stop finishes a sequence and an open bubble", async () => {
   await Promise.all([closed, entered]);
   expect(driver.pose.player.visible).toBe(false);
 });
+
+test("a drag turns the city only a little, and a new run turns it back", () => {
+  const { driver } = setup();
+  driver.turnTo(9);
+  expect(driver.pose.turn).toBe(1.15);
+  driver.turnTo(-9);
+  expect(driver.pose.turn).toBe(0.2);
+  driver.reset(LOWERED);
+  expect(driver.pose.turn).toBe(0.72);
+});
+
+test("idle time goes on over a restart and stands still with reduced motion", () => {
+  const { driver } = setup();
+  driver.tick(0.1);
+  driver.reset(LOWERED);
+  driver.tick(0.1);
+  expect(driver.pose.time).toBeCloseTo(0.2);
+
+  const calm = setup({ calm: true }).driver;
+  calm.tick(0.1);
+  expect(calm.pose.time).toBe(0);
+});

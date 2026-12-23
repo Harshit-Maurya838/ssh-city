@@ -8,7 +8,7 @@ import {
   GROUND,
   LAPTOP_X,
   ringArch,
-  rippleMaterial,
+  rippleMaterials,
   rippleSquare,
   SERVER_X,
   Solid,
@@ -108,16 +108,43 @@ export function Tunnel({ pose }: { pose: Pose }) {
   );
 }
 
-/** Three pale squares on the water around an island. */
-export function Ripples({ x, size }: { x: number; size: number }) {
-  return [0, 1 / 3, 2 / 3].map((phase) => (
+/** Three pale squares that spread on the water around an island. */
+export function Ripples({
+  x,
+  size,
+  pose,
+}: {
+  x: number;
+  size: number;
+  pose: Pose;
+}) {
+  const squares = useRef<
+    (Mesh<typeof rippleSquare, (typeof rippleMaterials)[number]> | null)[]
+  >([]);
+
+  useFrame(() => {
+    squares.current.forEach((square, index) => {
+      if (!square) return;
+      const spread = (pose.time * 0.16 + index / 3) % 1;
+      square.scale.setScalar(size * 0.7072 * (1.04 + spread * 0.22));
+      // Standing still, all three stay visible.
+      square.material.opacity =
+        pose.time === 0
+          ? 0.2
+          : 0.42 * (1 - spread) * Math.min(1, spread * 6);
+    });
+  });
+
+  return rippleMaterials.map((material, index) => (
     <mesh
-      key={phase}
+      key={index}
+      ref={(square: (typeof squares.current)[number]) => {
+        squares.current[index] = square;
+      }}
       geometry={rippleSquare}
-      material={rippleMaterial}
+      material={material}
       position={[x, 0.03, 0]}
       rotation-x={-Math.PI / 2}
-      scale={size * 0.7072 * (1.04 + phase * 0.22)}
     />
   ));
 }

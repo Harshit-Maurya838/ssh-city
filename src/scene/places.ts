@@ -12,3 +12,6 @@ export const INSIDE = SERVER_X - 0.4;
 export const TOWER_BADGE = { x: -0.2, y: 6.1, z: 0 };
 export const SAVED_BADGE = { x: LAPTOP_X - 0.1, y: 5.1, z: -0.9 };
 export const BADGE_SIZE = 2.5;
+
+/** Camera angle around the town in radians: normal, and how far a drag goes. */
+export const TURN = { start: 0.72, min: 0.2, max: 1.15 };

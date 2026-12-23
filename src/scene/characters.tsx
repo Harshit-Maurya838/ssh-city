@@ -121,9 +121,17 @@ export function Guard() {
 }
 
 /** The eavesdropper, in a red boat. */
-export function Spy() {
+export function Spy({ pose }: { pose: Pose }) {
+  const boat = useRef<Group>(null);
+
+  useFrame(() => {
+    if (!boat.current) return;
+    boat.current.position.y = Math.sin(pose.time * 1.3) * 0.06;
+    boat.current.rotation.z = Math.sin(pose.time * 1.1) * 0.03;
+  });
+
   return (
-    <group position={[0.2, 0, 5.4]}>
+    <group ref={boat} position-x={0.2} position-z={5.4}>
       <Solid
         geometry={cylinder(0.75, 0.45, 0.55, 4)}
         paint="red"

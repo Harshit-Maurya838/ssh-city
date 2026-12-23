@@ -1,18 +1,25 @@
 "use client";
 
 import { Canvas, invalidate, useFrame } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import {
+  type PointerEvent,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { OrthographicCamera } from "three";
 import type { LevelId } from "@/sim/types";
 import { Badges } from "./badge";
 import { Clouds, FarTowers, Sailboat } from "./background";
 import { Bridge, Ripples, Tunnel } from "./bridge";
 import { Player, Spy, Walker } from "./characters";
-import { createDriver, type Driver } from "./driver";
+import { calmQuery, createDriver, type Driver, type Pose } from "./driver";
 import { frame } from "./frame";
 import { LaptopIsland, ServerIsland } from "./islands";
 import { LabelRig, Labels } from "./labels";
 import { GROUND, LAPTOP_X, SERVER_X } from "./parts";
+import { TURN } from "./places";
 
 export type CityProps = {
   /** Level 0 is the home page. */
@@ -26,7 +33,43 @@ export type CityProps = {
 
 const SEA = [0xf4a08a, 0xf4a08a, 0x2f7f8f, 0x7cc3dc];
 const AIM_Y = 3.9;
-const TURN = 0.72;
+
+/** Draws nothing in a hidden tab, and only changes with reduced motion. */
+const getFrameloop = () =>
+  document.hidden ? "never" : calmQuery().matches ? "demand" : "always";
+
+function watchFrameloop(onChange: () => void) {
+  const calm = calmQuery();
+  document.addEventListener("visibilitychange", onChange);
+  calm.addEventListener("change", onChange);
+  return () => {
+    document.removeEventListener("visibilitychange", onChange);
+    calm.removeEventListener("change", onChange);
+  };
+}
+
+/** Sideways drags turn the city. `touch-pan-y` leaves up and down to the page. */
+function useDrag(driver: Driver) {
+  const drag = useRef<{ x: number; turn: number } | null>(null);
+  const end = () => {
+    drag.current = null;
+  };
+  return {
+    onPointerDown(event: PointerEvent<HTMLDivElement>) {
+      if (!event.isPrimary || event.button !== 0) return;
+      drag.current = { x: event.clientX, turn: driver.pose.turn };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove(event: PointerEvent<HTMLDivElement>) {
+      if (!drag.current || !event.isPrimary) return;
+      const moved =
+        (event.clientX - drag.current.x) / event.currentTarget.clientWidth;
+      driver.turnTo(drag.current.turn - moved * 1.6);
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+  };
+}
 
 /** First in the Canvas, so everything else sees this frame's pose. */
 function DriverRig({
@@ -48,10 +91,20 @@ function DriverRig({
   return null;
 }
 
-function CameraRig({ intro }: { intro: boolean }) {
-  useFrame(({ camera, size }) => {
+function CameraRig({ intro, pose }: { intro: boolean; pose: Pose }) {
+  const turn = useRef(TURN.start);
+
+  useFrame(({ camera, size }, delta) => {
+    // The camera follows a drag softly. Reduced motion has no soft ending.
+    turn.current += calmQuery().matches
+      ? pose.turn - turn.current
+      : (pose.turn - turn.current) * Math.min(1, delta * 7);
     Object.assign(camera, frame(size.width, size.height, intro));
-    camera.position.set(-Math.sin(TURN) * 20, AIM_Y + 13.2, Math.cos(TURN) * 20);
+    camera.position.set(
+      -Math.sin(turn.current) * 20,
+      AIM_Y + 13.2,
+      Math.cos(turn.current) * 20,
+    );
     camera.lookAt(0, AIM_Y, 0);
     (camera as OrthographicCamera).updateProjectionMatrix();
     // The labels need the new camera before the renderer updates it.
@@ -112,26 +165,30 @@ export default function City({
       invalidate(),
     ),
   );
+  const frameloop = useSyncExternalStore(watchFrameloop, getFrameloop);
+  const drag = useDrag(driver);
 
   return (
     <>
       <Canvas
+        {...drag}
+        className="cursor-grab touch-pan-y select-none active:cursor-grabbing"
         orthographic
         // `manual` stops the Canvas from resetting the edges CameraRig sets.
         camera={{ manual: true, near: -60, far: 120 }}
         dpr={[1, 2]}
         flat
-        frameloop="demand"
+        frameloop={frameloop}
         gl={{ powerPreference: "low-power" }}
         shadows="percentage"
       >
         <DriverRig driver={driver} connect={connect} />
-        <CameraRig intro={intro} />
+        <CameraRig intro={intro} pose={driver.pose} />
         {!intro && <LabelRig layerRef={labels} pose={driver.pose} />}
         <Light />
         <Sea color={SEA[level]} />
-        <Ripples x={LAPTOP_X} size={5.5} />
-        <Ripples x={SERVER_X} size={6.2} />
+        <Ripples x={LAPTOP_X} size={5.5} pose={driver.pose} />
+        <Ripples x={SERVER_X} size={6.2} pose={driver.pose} />
         <LaptopIsland />
         <ServerIsland pose={driver.pose} />
         <Bridge pose={driver.pose} />
@@ -142,9 +199,9 @@ export default function City({
           <Walker pose={driver.pose} />
         )}
         <Badges pose={driver.pose} />
-        <Spy />
-        <Sailboat />
-        <Clouds intro={intro} />
+        <Spy pose={driver.pose} />
+        <Sailboat pose={driver.pose} />
+        <Clouds intro={intro} pose={driver.pose} />
         <FarTowers sea={SEA[level]} intro={intro} />
       </Canvas>
       {!intro && <Labels layerRef={labels} />}

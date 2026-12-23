@@ -1,6 +1,6 @@
 import type { SceneEvent, World } from "@/sim/types";
 import { back, mix, smooth } from "./motion";
-import { AT_DOOR, INSIDE, PLAYER_HOME } from "./places";
+import { AT_DOOR, INSIDE, PLAYER_HOME, TURN } from "./places";
 
 /** The part of the world that decides how the scene looks at the start. */
 type Start = Pick<World, "bridgeUp" | "tunnelSealed" | "knownHost">;
@@ -18,14 +18,15 @@ const MAX_STEP = 0.1;
 /** How long a speech bubble stays at least, in milliseconds. */
 const READING_TIME = 2000;
 
-const prefersCalm = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let query: MediaQueryList | undefined;
+export const calmQuery = () =>
+  (query ??= window.matchMedia("(prefers-reduced-motion: reduce)"));
 
 /** Plays scene events by changing `pose`. The 3D parts read it in `useFrame`. */
 export function createDriver(
   start: Start,
   requestFrame: () => void,
-  isCalm = prefersCalm,
+  isCalm = () => calmQuery().matches,
 ) {
   const tweens = new Set<Tween>();
   const startingPose = ({ bridgeUp, tunnelSealed, knownHost }: Start) => ({
@@ -41,6 +42,10 @@ export function createDriver(
     player: { ...PLAYER_HOME, walking: false, visible: true },
     /** Door 22, from 0 (closed) to 1 (open). */
     door: 0,
+    /** Where the camera is turning to. */
+    turn: TURN.start,
+    /** Seconds of idle life. Always 0 with reduced motion. */
+    time: 0,
   });
   /** Always the same object, because the 3D parts hold on to it. */
   const pose = startingPose(start);
@@ -157,13 +162,20 @@ export function createDriver(
       tweens.clear();
       stopped = false;
       reading = Promise.resolve();
-      Object.assign(pose, startingPose(world));
+      // Boats and clouds don't belong to a run, so their time goes on.
+      Object.assign(pose, startingPose(world), { time: pose.time });
+      requestFrame();
+    },
+
+    turnTo(angle: number) {
+      pose.turn = Math.min(TURN.max, Math.max(TURN.min, angle));
       requestFrame();
     },
 
     /** Call once per frame, with the seconds since the last one. */
     tick(seconds: number) {
       const step = Math.min(seconds, MAX_STEP) * 1000;
+      pose.time = isCalm() ? 0 : pose.time + step / 1000;
       for (const item of tweens) {
         item.time += step;
         const progress = Math.min(1, item.time / item.duration);

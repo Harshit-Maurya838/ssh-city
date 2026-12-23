@@ -1,3 +1,7 @@
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import type { Group } from "three";
+import type { Pose } from "./driver";
 import {
   ball,
   cloudMaterial,
@@ -35,9 +39,19 @@ export function Tree({ x, z, size = 1 }: { x: number; z: number; size?: number }
   );
 }
 
-export function Sailboat() {
+export function Sailboat({ pose }: { pose: Pose }) {
+  const boat = useRef<Group>(null);
+
+  useFrame(() => {
+    boat.current?.position.set(
+      3.2 + Math.sin(pose.time * 0.07) * 1.2,
+      Math.sin(pose.time) * 0.06,
+      9.4,
+    );
+  });
+
   return (
-    <group position={[3.2, 0, 9.4]}>
+    <group ref={boat}>
       <Solid
         geometry={cylinder(0.7, 0.4, 0.45, 4)}
         paint="cream"
@@ -69,8 +83,15 @@ const PUFFS = [
 ];
 
 /** The home page keeps only what does not sit behind its text. */
-export function Clouds({ intro }: { intro: boolean }) {
-  return CLOUDS.filter((cloud) => !intro || cloud.intro).map((cloud) => (
+export function Clouds({ intro, pose }: { intro: boolean; pose: Pose }) {
+  const sky = useRef<Group>(null);
+
+  useFrame(() => {
+    // They drift there and back, so the sky is never empty.
+    if (sky.current) sky.current.position.x = Math.sin(pose.time * 0.05) * 1.2;
+  });
+
+  const clouds = CLOUDS.filter((cloud) => !intro || cloud.intro).map((cloud) => (
     <group
       key={cloud.x}
       position={[cloud.x, cloud.y, cloud.z]}
@@ -87,6 +108,7 @@ export function Clouds({ intro }: { intro: boolean }) {
       ))}
     </group>
   ));
+  return <group ref={sky}>{clouds}</group>;
 }
 
 /** `across` runs along the screen, `depth` away from the player. */
