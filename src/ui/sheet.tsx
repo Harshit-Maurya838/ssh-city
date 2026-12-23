@@ -1,4 +1,9 @@
-import { type ComponentProps, type ReactNode, useId } from "react";
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  useId,
+} from "react";
 
 type Props = ComponentProps<"dialog"> & {
   title: string;
@@ -6,12 +11,25 @@ type Props = ComponentProps<"dialog"> & {
   actions: ReactNode;
 };
 
+/** Tab goes round inside the card. On its own, a dialog lets it leave the page. */
+function keepFocus(event: KeyboardEvent<HTMLDialogElement>) {
+  if (event.key !== "Tab") return;
+  const stops = event.currentTarget.querySelectorAll<HTMLElement>(
+    "a, button, [tabindex='0']",
+  );
+  const [first, last] = [stops[0], stops[stops.length - 1]];
+  if (event.target !== (event.shiftKey ? first : last)) return;
+  event.preventDefault();
+  (event.shiftKey ? last : first).focus();
+}
+
 /** The card over the game. Open it with `showModal` on the ref. */
 export function Sheet({ title, actions, children, className, ...props }: Props) {
   const titleId = useId();
   return (
     <dialog
       aria-labelledby={titleId}
+      onKeyDown={keepFocus}
       className={`${className ?? "bg-cream text-ink"} m-auto max-h-[calc(100dvh-32px)] w-[min(620px,calc(100vw-32px))] max-w-none flex-col overflow-hidden rounded-[22px] backdrop:bg-[rgb(43_18_48/.62)] open:flex`}
       {...props}
     >
