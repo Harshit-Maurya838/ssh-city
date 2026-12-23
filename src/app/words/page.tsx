@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { levelNames } from "@/content/level-names";
 import { words } from "@/content/words";
 import { levels } from "@/sim/levels";
+
+export const metadata: Metadata = {
+  title: "SSH words",
+  description: `${words.length} SSH words in simple English, from known_hosts to passphrase. Each one has a short example.`,
+  alternates: { canonical: "/words" },
+};
 
 export default function WordsPage() {
   return (

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { levelNames } from "@/content/level-names";
 import { words } from "@/content/words";
@@ -9,11 +10,23 @@ export function generateStaticParams() {
   return words.map(({ slug }) => ({ slug }));
 }
 
+const findWord = (slug: string) => words.find((word) => word.slug === slug)!;
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/words/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const { term, meaning } = findWord(slug);
+  return {
+    title: `${term} explained`,
+    description: meaning,
+    alternates: { canonical: `/words/${slug}` },
+  };
+}
+
 export default async function WordPage({ params }: PageProps<"/words/[slug]">) {
   const { slug } = await params;
-  const { term, meaning, level, example, related } = words.find(
-    (word) => word.slug === slug,
-  )!;
+  const { term, meaning, level, example, related } = findWord(slug);
 
   return (
     <main className="grid justify-items-start gap-7">
