@@ -252,6 +252,8 @@ function sendPassword(state: GameState, input: string): Turn {
       passwordPrompt,
       scene({ type: "reveal-impostor" }),
       scene({ type: "say", who: "guard", text: "Thanks for the password!" }),
+      // Leaves time to read the bubble before the losing screen opens.
+      scene({ type: "say", who: "guard", text: null }),
     ],
   };
 }

@@ -109,8 +109,9 @@ test("path 2: forget the badge, say yes and lose with any password", () => {
     world: { knownHost: "fake", tunnelSealed: true },
   });
   for (const password of [PASSWORD, "hunter2"]) {
-    const { state, beats } = run(LINE, FORGET, LINE, "yes", password);
+    const { state, beats, last } = run(LINE, FORGET, LINE, "yes", password);
     expect(state.outcome).toBe("lost");
+    expect(scenes(last)).toEqual(["reveal-impostor", "say", "say"]);
     expect(JSON.stringify([state, lines(beats)])).not.toContain(password);
   }
 });
