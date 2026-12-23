@@ -30,7 +30,7 @@ describe("commands that fail", () => {
   const copyUsage = "usage: ssh-copy-id [user@]host";
   test.each<[string, Tool, string[], string]>([
     ["ssh", "ssh", [sshUsage], "user@host"],
-    ["ssh asha", "ssh", ["ssh: Could not resolve hostname asha: Name or service not known"], "a person, not a place"],
+    ["ssh asha", "ssh", ["ssh: Could not resolve hostname asha: Name or service not known"], "**asha** is a person, not a place"],
     ["ssh asha@tower", "ssh", ["ssh: Could not resolve hostname tower: Name or service not known"], "full address"],
     ["ssh asha @ tower.ssh.site", "ssh", [sshUsage], "no spaces"],
     ["ssh asha@ tower.ssh.site", "ssh", [sshUsage], "no spaces"],
@@ -57,7 +57,7 @@ describe("ports", () => {
     expect(checkPort(port, "ssh")).toEqual({
       ok: false,
       lines: ["kex_exchange_identification: Connection closed by remote host"],
-      why: expect.stringContaining("for websites"),
+      why: expect.stringContaining("for websites. SSH waits behind door **22**."),
     });
   });
 

@@ -28,7 +28,9 @@ describe("simple commands", () => {
 
   test("whoami explains the two usernames", () => {
     expect(lines("whoami")).toEqual(["player"]);
-    expect(whys("whoami")?.[0]).toContain("asha");
+    expect(whys("whoami")?.[0]).toBe(
+      "On your laptop you are **player**. On the tower your username is **asha**. The two can be different.",
+    );
   });
 
   test("clear empties the terminal", () => {
@@ -37,7 +39,7 @@ describe("simple commands", () => {
 
   test("telnet is stopped and explained", () => {
     expect(lines("telnet tower.ssh.site")?.[0]).toContain("stopped by the game");
-    expect(whys("telnet tower.ssh.site")?.[0]).toContain("plain text");
+    expect(whys("telnet tower.ssh.site")?.[0]).toMatch(/^\*\*Telnet\*\* did .* plain text/);
   });
 
   test("empty input does nothing", () => {
@@ -89,7 +91,7 @@ describe("cat", () => {
       "-----BEGIN OPENSSH PRIVATE KEY-----",
       "(hidden)",
     ]);
-    expect(whys("cat ~/.ssh/id_ed25519", full)?.[0]).toContain("private key");
+    expect(whys("cat ~/.ssh/id_ed25519", full)?.[0]).toContain("your **private key**.");
     expect(whys("cat ~/.ssh/id_ed25519.pub", full)).toEqual([]);
   });
 
@@ -117,7 +119,9 @@ describe("copying keys", () => {
     expect(lines(input, full)).toEqual([
       "Stopped by the game: that is your private key.",
     ]);
-    expect(whys(input, full)?.[0]).toContain("never leaves your laptop");
+    expect(whys(input, full)?.[0]).toContain(
+      "never leaves your laptop. Send the **public** half",
+    );
   });
 
   test.each(["scp", "rsync", "sftp"])("%s with the public key is not blocked", (tool) => {

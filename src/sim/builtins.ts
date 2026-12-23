@@ -76,7 +76,7 @@ function cat(args: string[], world: World): Beat[] {
       ? [
           ...text,
           why(
-            "That’s your private key. Never paste it into a chat, a website or a GitHub repo.",
+            "That’s your **private key**. Never paste it into a chat, a website or a GitHub repo.",
           ),
         ]
       : text;
@@ -101,7 +101,7 @@ export function runBuiltin(input: string, world: World): Beat[] | null {
       return [
         line(LAPTOP_USER),
         why(
-          `On your laptop you are ${LAPTOP_USER}. On the tower your username is ${USER}. The two can be different.`,
+          `On your laptop you are **${LAPTOP_USER}**. On the tower your username is **${USER}**. The two can be different.`,
         ),
       ];
     case "pwd":
@@ -116,7 +116,7 @@ export function runBuiltin(input: string, world: World): Beat[] | null {
       return [
         line(`Trying ${HOST}… stopped by the game.`, "bad"),
         why(
-          "Telnet did this job before SSH, but it sends everything as plain text, passwords included.",
+          "**Telnet** did this job before SSH, but it sends everything as plain text, passwords included.",
         ),
       ];
     case "scp":
@@ -126,7 +126,7 @@ export function runBuiltin(input: string, world: World): Beat[] | null {
       return [
         line("Stopped by the game: that is your private key.", "bad"),
         why(
-          "The private key never leaves your laptop. Send the public half with `ssh-copy-id`.",
+          "The private key never leaves your laptop. Send the **public** half with `ssh-copy-id`.",
         ),
       ];
     default:

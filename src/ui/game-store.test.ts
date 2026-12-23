@@ -1,0 +1,136 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { HOST, PASSWORD } from "@/sim/facts";
+import type { SceneEvent } from "@/sim/types";
+import { setSceneDriver, useGame } from "./game-store";
+
+const LINE = `ssh asha@${HOST}`;
+const store = useGame.getState;
+const texts = () => store().lines.map((line) => line.text);
+
+/** Holds every scene event until the test finishes it. */
+function fakeDriver() {
+  const waiting: { event: SceneEvent; finish: () => void }[] = [];
+  setSceneDriver(
+    (event) => new Promise((finish) => waiting.push({ event, finish })),
+  );
+  return {
+    waiting,
+    async finishNext() {
+      waiting.shift()!.finish();
+      await new Promise((resolve) => setTimeout(resolve));
+    },
+  };
+}
+
+beforeEach(async () => {
+  setSceneDriver(null);
+  await store().open(1);
+});
+
+test("without a driver the level can be won", async () => {
+  await store().send(LINE);
+  await store().send("yes");
+  await store().send(PASSWORD);
+  expect(store()).toMatchObject({ busy: false, game: { outcome: "won" } });
+  expect(store().brief?.task).toBe("You’re in");
+});
+
+test("beats play in order and each scene is awaited", async () => {
+  const { waiting, finishNext } = fakeDriver();
+  const sent = store().send(LINE);
+
+  expect(store().brief).toMatchObject({
+    task: "Cross to the tower",
+    why: expect.stringContaining("door 22"),
+  });
+  for (const type of ["bridge", "say", "badge", "say"]) {
+    expect(waiting.map(({ event }) => event.type)).toEqual([type]);
+    expect(texts()).toEqual([LINE]);
+    await finishNext();
+  }
+
+  await sent;
+  expect(waiting).toEqual([]);
+  expect(texts()).toHaveLength(5);
+  expect(store().brief?.task).toBe("Is this the real tower?");
+});
+
+test("input is refused while busy, and the new state comes last", async () => {
+  const { waiting, finishNext } = fakeDriver();
+  const sent = store().send(LINE);
+  expect(store()).toMatchObject({ busy: true, game: { mode: "command" } });
+
+  await store().send("whoami");
+  expect(texts()).toEqual([LINE]);
+
+  while (waiting.length) await finishNext();
+  await sent;
+  expect(store()).toMatchObject({ busy: false, game: { mode: "yesno" } });
+});
+
+test("a restart cancels the beats still waiting", async () => {
+  const { waiting, finishNext } = fakeDriver();
+  const old = store().send(LINE);
+  await store().open(1);
+  expect(store()).toMatchObject({ busy: false, lines: [], game: { step: "connect" } });
+
+  // The new run is busy too, so the old one must not unlock it.
+  const current = store().send(LINE);
+  await finishNext();
+  await old;
+  expect(waiting).toHaveLength(1);
+  expect(store()).toMatchObject({ busy: true, game: { step: "connect" } });
+  expect(texts()).toEqual([LINE]);
+
+  while (waiting.length) await finishNext();
+  await current;
+  expect(store()).toMatchObject({ busy: false, game: { step: "check-badge" } });
+});
+
+test("a scene that fails does not lock the terminal", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  setSceneDriver(() => Promise.reject(new Error("no WebGL")));
+  await store().send(LINE);
+  expect(store()).toMatchObject({ busy: false, game: { mode: "yesno" } });
+  expect(log).toHaveBeenCalled();
+  log.mockRestore();
+});
+
+test("only echoes from the shell prompt are marked as commands", async () => {
+  await store().send(LINE);
+  await store().send("yes");
+  const echoes = store().lines.filter((line) => line.tone === "input");
+  expect(echoes.map(({ text, command }) => [text, command])).toEqual([
+    [LINE, true],
+    ["yes", undefined],
+  ]);
+});
+
+test("the player is logged in while still walking into the tower", async () => {
+  await store().send(LINE);
+  await store().send("yes");
+  const { waiting, finishNext } = fakeDriver();
+  const sent = store().send(PASSWORD);
+  while (waiting[0].event.type !== "enter-tower") {
+    expect(store().loggedIn).toBe(false);
+    await finishNext();
+  }
+  expect(store()).toMatchObject({ loggedIn: true, busy: true });
+  await finishNext();
+  await sent;
+  await store().open(1);
+  expect(store().loggedIn).toBe(false);
+});
+
+test("clear empties the terminal", async () => {
+  await store().send("pwd");
+  expect(texts()).toEqual(["pwd", "/home/player"]);
+  await store().send("clear");
+  expect(texts()).toEqual([]);
+});
+
+test("a level without rules leaves the current one alone", () => {
+  const before = store();
+  expect(() => before.open(2)).toThrow("Level 2 is not registered");
+  expect(store()).toBe(before);
+});
