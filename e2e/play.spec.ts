@@ -96,5 +96,5 @@ test("level 3: log in with a key", async ({ page }) => {
   await send(page, `ssh-copy-id ${USER}@${HOST}`, ["ssh-copy-id", USER, "@", HOST]);
   await send(page, PASSWORD);
   await send(page, CONNECT, CONNECT_CHIPS);
-  await expectResult(page, "No more passwords", "Play from level 1");
+  await expectResult(page, "No more passwords", "Play level 4");
 });

@@ -178,6 +178,7 @@ function knock(state: GameState, forward: Forward, https: boolean): Turn {
         scene({ type: "parcel", to: "archive", page: true }),
         line("<h1>The archive</h1>", "good"),
         line("<p>You came through the tower.</p>", "good"),
+        scene({ type: "pause" }),
       ],
     };
   }

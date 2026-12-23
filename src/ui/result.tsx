@@ -22,6 +22,10 @@ const WON: Record<LevelId, Text> = {
     title: "No more passwords",
     text: "Your private key never crossed the bridge. Only a signed note did, so there was no password for anyone to steal.",
   },
+  4: {
+    title: "You read the archive",
+    text: "You knocked on your own laptop, and the tower fetched the page for you. SSH encrypted the part between your laptop and the tower. The last part, from the tower to the archive, was outside the SSH tunnel.",
+  },
 };
 
 /** The commands to remember, shown after the last level. */
@@ -29,6 +33,7 @@ const COMMANDS = [
   ["ssh user@host", "Connect to a server."],
   ["ssh-keygen -t ed25519", "Make a key pair."],
   ["ssh-copy-id user@host", "Put your public key on a server."],
+  ["ssh -L 8080:page-host:80 user@host", "Open a page that only the server can reach."],
 ];
 
 const LOST: Partial<Record<LevelId, Text>> = {
@@ -57,7 +62,7 @@ export function Result({
 
   const result = (lost ? LOST : WON)[level];
   if (!result) return null;
-  const last = level === 3;
+  const last = level === 4;
   const replay = () => void useGame.getState().open(level);
 
   return (
@@ -120,8 +125,8 @@ export function Result({
             ))}
           </dl>
           <p>
-            These three work in a real terminal too. Planned next levels:
-            tunnels, jump hosts and stopping bots.
+            These four work in a real terminal too. Planned next levels: jump
+            hosts and stopping bots.
           </p>
         </>
       )}

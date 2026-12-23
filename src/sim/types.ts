@@ -37,7 +37,9 @@ export type SceneEvent =
   | { type: "sign-note" }
   | { type: "forward"; open: boolean }
   /** Goes in at door 8080. `page` says if it brings a page back. */
-  | { type: "parcel"; to: "archive" | "tower"; page: boolean };
+  | { type: "parcel"; to: "archive" | "tower"; page: boolean }
+  /** Gives time to read before a result covers the terminal. */
+  | { type: "pause" };
 export type Beat =
   | {
       kind: "line";

@@ -153,7 +153,7 @@ test("clear empties the terminal", async () => {
 
 test("a level without rules leaves the current one alone", () => {
   const before = store();
-  expect(() => before.open(4 as LevelId)).toThrow("Level 4 is not registered");
+  expect(() => before.open(5 as LevelId)).toThrow("Level 5 is not registered");
   expect(store()).toBe(before);
 });
 

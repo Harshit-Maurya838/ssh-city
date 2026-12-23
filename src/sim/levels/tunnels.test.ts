@@ -64,6 +64,7 @@ test("a perfect run wins in two lines", () => {
     "parcel archive true",
     "<h1>The archive</h1>",
     "<p>You came through the tower.</p>",
+    "pause",
   ]);
   expect(state).toMatchObject({ outcome: "won", world: { bridgeUp: true } });
 });

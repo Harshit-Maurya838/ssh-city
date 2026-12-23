@@ -32,7 +32,7 @@ export default function Home() {
           </Link>
         </div>
         <small className="text-sm font-semibold">
-          3 short levels. Drag the city to turn it. Nothing here connects to a
+          4 short levels. Drag the city to turn it. Nothing here connects to a
           real server.
         </small>
       </div>
