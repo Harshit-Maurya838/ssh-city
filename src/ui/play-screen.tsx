@@ -3,10 +3,13 @@
 import { useEffect } from "react";
 import type { LevelId } from "@/sim/types";
 import { useGame } from "./game-store";
+import { Result } from "./result";
 import { TaskPanel } from "./task-panel";
 import { Terminal } from "./terminal";
 
 export function PlayScreen({ level, name }: { level: LevelId; name: string }) {
+  const won = useGame((state) => state.game?.outcome === "won");
+
   useEffect(() => {
     void useGame.getState().open(level);
   }, [level]);
@@ -26,6 +29,7 @@ export function PlayScreen({ level, name }: { level: LevelId; name: string }) {
         <TaskPanel />
         <Terminal />
       </section>
+      {won && <Result level={level} />}
     </div>
   );
 }

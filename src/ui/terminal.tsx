@@ -50,8 +50,12 @@ export function Terminal() {
     if (!isTouch()) input.current?.focus();
   };
 
+  // Also after "Replay", which starts the level again on the same page.
   useEffect(() => {
-    focusInput();
+    if (game?.outcome === "playing") focusInput();
+  }, [game?.outcome]);
+
+  useEffect(() => {
     // Next.js keeps a page's state after leaving it. Without this, a password
     // typed halfway would be visible when the level opens again.
     return () => setValue("");
