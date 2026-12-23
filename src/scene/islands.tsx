@@ -13,7 +13,7 @@ import {
 } from "./parts";
 import { Impostor, Tower } from "./tower";
 
-function Ground({ width }: { width: number }) {
+export function Ground({ width }: { width: number }) {
   return (
     <>
       <Box size={[width, 1.4, width]} at={[0, -1.1, 0]} paint="rock" />
@@ -44,10 +44,12 @@ function Screen() {
 const LAPTOP = [-0.35, GROUND, -0.75] as const;
 const LID = { position: [0, 0.16, -1], "rotation-x": -0.2 } as const;
 
-export function LaptopIsland() {
+/** Door 8080 stands where the letter box is in the other levels. */
+export function LaptopIsland({ withDoor }: { withDoor: boolean }) {
   return (
     <group position-x={LAPTOP_X}>
-      <Merged>
+      {/* The key makes `Merged` read its children again. */}
+      <Merged key={String(withDoor)}>
         <Ground width={5.4} />
         <group position={LAPTOP}>
           <Box size={[3.5, 0.2, 2.2]} at={[0, 0, 0.1]} paint="cream" />
@@ -57,18 +59,26 @@ export function LaptopIsland() {
             <Box size={[3.5, 2.35, 0.16]} at={[0, 0, 0]} paint="cream" />
           </group>
         </group>
-        <Cylinder
-          top={0.06}
-          height={0.8}
-          sides={8}
-          at={[0.9, GROUND, 2]}
-          paint="ink"
-        />
-        <Box size={[0.62, 0.42, 0.42]} at={[0.9, GROUND + 0.75, 2]} paint="red" />
+        {!withDoor && (
+          <>
+            <Cylinder
+              top={0.06}
+              height={0.8}
+              sides={8}
+              at={[0.9, GROUND, 2]}
+              paint="ink"
+            />
+            <Box
+              size={[0.62, 0.42, 0.42]}
+              at={[0.9, GROUND + 0.75, 2]}
+              paint="red"
+            />
+            <Tree x={2.1} z={1.9} size={0.6} />
+          </>
+        )}
         <Tree x={-2.1} z={1.5} />
         <Tree x={-1.3} z={2.05} size={0.75} />
         <Tree x={2.05} z={-2} size={0.9} />
-        <Tree x={2.1} z={1.9} size={0.6} />
       </Merged>
       <group position={LAPTOP}>
         <group {...LID}>

@@ -1,11 +1,16 @@
 import {
+  ARCHIVE_PLACE,
+  AT_DOOR,
+  GROUND,
   KEY,
+  LAPTOP_DOOR,
   NOTE,
   NOTE_AT_DOOR,
   PADLOCK,
   PADLOCK_AT_DOOR,
   SAVED_BADGE,
   TOWER_BADGE,
+  TUNNEL_JOIN,
 } from "./places";
 
 type Point = { x: number; y: number; z: number };
@@ -63,3 +68,38 @@ export const noteAt = (flight: number) => fly(NOTE, NOTE_AT_DOOR, flight);
 
 /** The key only ever moves up and down. */
 export const keyAt = (dip: number) => ({ ...KEY, y: mix(KEY.y, 3.7, dip) });
+
+const PARCEL_Y = GROUND + 0.05;
+const toTower = [
+  { x: LAPTOP_DOOR.x - 0.68, z: LAPTOP_DOOR.z + 0.5 },
+  LAPTOP_DOOR,
+  TUNNEL_JOIN,
+  { x: TUNNEL_JOIN.x + 0.8, z: 0 },
+  { x: AT_DOOR + 0.4, z: 0 },
+];
+const PATHS = {
+  tower: toTower,
+  // Through the tower, then over the open footbridge.
+  archive: [
+    ...toTower,
+    { x: ARCHIVE_PLACE.x, z: 0 },
+    { x: ARCHIVE_PLACE.x, z: ARCHIVE_PLACE.z + 0.6 },
+  ],
+};
+
+/** The parcel goes from the laptop (0) to the end of its path (1), at one speed. */
+export function parcelAt(to: keyof typeof PATHS, flight: number): Point {
+  const path = PATHS[to];
+  const lengths = path
+    .slice(1)
+    .map((end, index) => Math.hypot(end.x - path[index].x, end.z - path[index].z));
+  let left = flight * lengths.reduce((sum, length) => sum + length, 0);
+  let part = 0;
+  while (part < lengths.length - 1 && left > lengths[part]) left -= lengths[part++];
+  const progress = left / lengths[part];
+  return {
+    x: mix(path[part].x, path[part + 1].x, progress),
+    y: PARCEL_Y,
+    z: mix(path[part].z, path[part + 1].z, progress),
+  };
+}

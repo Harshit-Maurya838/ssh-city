@@ -200,7 +200,7 @@ function picture(
   return new MeshBasicMaterial({ map });
 }
 
-const doorSign = (port: number, font: string) =>
+const doorSign = (port: 22 | 80 | 443 | 8080, font: string) =>
   picture(160, 80, (context) => {
     context.fillStyle = "#fff1de";
     context.fillRect(0, 0, 160, 80);
@@ -241,6 +241,8 @@ async function drawPictures() {
     22: doorSign(22, signFont),
     80: doorSign(80, signFont),
     443: doorSign(443, signFont),
+    // Four numbers need smaller letters.
+    8080: doorSign(8080, signFont.replace("58px", "42px")),
   };
 }
 

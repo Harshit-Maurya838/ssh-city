@@ -22,5 +22,11 @@ export const PADLOCK_AT_DOOR = { x: SERVER_X - 3.1, y: GROUND + 1.15, z: -0.95 }
 export const NOTE = { x: LAPTOP_X + 0.95, y: 2.6, z: 1.6 };
 export const NOTE_AT_DOOR = { x: SERVER_X - 3.1, y: GROUND + 1.6, z: -0.3 };
 
+/** Door 8080 on the laptop, and where its small tunnel joins the big one. */
+export const LAPTOP_DOOR = { x: LAPTOP_X + 1.3, z: 1.9 };
+export const TUNNEL_JOIN = { x: LAPTOP_X + 3, z: 0.65 };
+/** The middle of the archive's island, behind the tower. */
+export const ARCHIVE_PLACE = { x: SERVER_X - 0.2, z: -6.9 };
+
 /** Camera angle around the town in radians: normal, and how far a drag goes. */
 export const TURN = { start: 0.72, min: 0.2, max: 1.15 };
