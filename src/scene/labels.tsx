@@ -43,7 +43,10 @@ export function Labels({
       <div data-spot="laptop" className={TAG}>
         Your laptop
       </div>
-      <div data-spot="tower" className={TAG}>
+      <div
+        data-spot="tower"
+        className={`${TAG} data-caught:bg-red data-caught:text-white`}
+      >
         {HOST}
       </div>
       <div data-spot="badge" className={TAG}>
@@ -86,7 +89,7 @@ function isShown(spot: Spot, pose: Pose) {
     case "badge":
       return pose.badge.labelled;
     case "saved":
-      return pose.saved === 1;
+      return pose.saved === 1 && pose.savedSize === 1;
     default:
       return true;
   }
@@ -110,19 +113,24 @@ function placeAll(
     if (isBubble && label.textContent !== pose.says[spot]) {
       label.textContent = pose.says[spot];
     }
+    if (spot === "tower") {
+      const caught = pose.reveal > 0;
+      const name = caught ? "Impostor" : HOST;
+      if (label.textContent !== name) {
+        label.textContent = name;
+        label.toggleAttribute("data-caught", caught);
+      }
+    }
     const size = { width: label.offsetWidth, height: label.offsetHeight };
     point.copy(POINTS[spot]).project(camera);
-    let place = placeLabel(
-      point,
-      size,
-      picture,
-      isBubble
-        ? "bubble"
-        : spot === "badge" || spot === "saved"
-          ? "caption"
-          : "tag",
-    );
-    if (isBubble) place = avoid({ ...place, ...size }, badges, picture);
+    const kind = isBubble
+      ? "bubble"
+      : spot === "badge" || spot === "saved"
+        ? "caption"
+        : "tag";
+    let place = placeLabel(point, size, picture, kind);
+    // Bubbles and captions never hide a badge, so players can compare them.
+    if (kind !== "tag") place = avoid({ ...place, ...size }, badges, picture);
     label.style.transform = `translate(${Math.round(place.x)}px, ${Math.round(place.y)}px)`;
   }
 }

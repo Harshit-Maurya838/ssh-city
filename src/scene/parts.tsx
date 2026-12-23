@@ -1,9 +1,9 @@
 import type { ThreeElements } from "@react-three/fiber";
+import { createContext, use } from "react";
 import {
   BoxGeometry,
   type BufferGeometry,
   CanvasTexture,
-  Color,
   CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
@@ -34,6 +34,7 @@ export const materials = {
   red: lambert(0xc81d3c),
   leaf: lambert(0x3f8a5c),
   skin: lambert(0xf2b28c),
+  white: lambert(0xffffff),
 };
 export const ledMaterial = new MeshBasicMaterial({ color: 0xffcf33 });
 export const ledOffMaterial = new MeshBasicMaterial({ color: 0x7a4a2a });
@@ -59,19 +60,16 @@ export const sailMaterial = new MeshLambertMaterial({
   side: DoubleSide,
 });
 
-const WHITE = new Color(0xffffff);
-const palerCache = new Map<string, MeshBasicMaterial>();
+/** The impostor's own colours. Its trim is a little lighter. */
+export const impostorMaterials = Object.fromEntries(
+  Object.entries(materials).map(([paint, { color }]) => [
+    paint,
+    lambert((paint === "teal" ? materials.teal2.color : color).getHex()),
+  ]),
+) as typeof materials;
 
-/** The sea colour mixed with some white, for things far away. */
-export function paler(sea: number, amount: number) {
-  const key = `${sea} ${amount}`;
-  let material = palerCache.get(key);
-  if (!material) {
-    const color = new Color(sea).lerp(WHITE, amount);
-    palerCache.set(key, (material = new MeshBasicMaterial({ color })));
-  }
-  return material;
-}
+/** Every `Solid` inside takes its paint from here. */
+export const Palette = createContext(materials);
 
 type Paint = keyof typeof materials;
 type Vec3 = [number, number, number];
@@ -126,7 +124,7 @@ export function Solid({
   paint,
   ...props
 }: ThreeElements["mesh"] & { paint: Paint }) {
-  return <mesh material={materials[paint]} castShadow receiveShadow {...props} />;
+  return <mesh material={use(Palette)[paint]} castShadow receiveShadow {...props} />;
 }
 
 /** `at` is the middle of the bottom face. */

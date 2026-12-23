@@ -5,6 +5,7 @@ const LOWERED = {
   bridgeUp: false,
   tunnelSealed: false,
   knownHost: "none",
+  impostor: false,
 } as const;
 const RAISED = { ...LOWERED, bridgeUp: true };
 const UP = { type: "bridge", up: true } as const;
@@ -184,4 +185,66 @@ test("idle time goes on over a restart and stands still with reduced motion", ()
   const calm = setup({ calm: true }).driver;
   calm.tick(0.1);
   expect(calm.pose.time).toBe(0);
+});
+
+const COPYCAT = { ...LOWERED, knownHost: "real", impostor: true } as const;
+
+test("the caught impostor stays a moment, then the real tower comes up", async () => {
+  for (const calm of [false, true]) {
+    const { driver } = setup({ calm });
+    const { pose } = driver;
+    driver.reset(COPYCAT);
+    expect(pose).toMatchObject({ impostor: true, reveal: 0, saved: 1 });
+
+    const revealed = vi.fn();
+    void driver.play({ type: "reveal-impostor" }).then(revealed);
+    await finish(driver, 1.5);
+    expect(pose).toMatchObject({ impostor: true, reveal: 1, lean: 0.04 });
+    expect(revealed).not.toHaveBeenCalled();
+    await finish(driver, 2);
+    expect(revealed).toHaveBeenCalled();
+
+    void driver.play({ type: "restore-tower" });
+    await finish(driver, 3);
+    expect(pose).toMatchObject({ impostor: false, reveal: 0, lean: 0, sunk: 0 });
+  }
+});
+
+test("the towers change places only under the sea", async () => {
+  const { driver } = setup();
+  driver.reset(COPYCAT);
+  void driver.play({ type: "restore-tower" });
+  let lastSunk = 0;
+  while (driver.pose.impostor) {
+    driver.tick(0.1);
+    lastSunk = driver.pose.sunk;
+    await settle();
+  }
+  expect(lastSunk).toBe(1);
+});
+
+test("a forgotten badge shrinks away, and a new one can be saved", async () => {
+  const { driver } = setup();
+  const { pose } = driver;
+  driver.reset(COPYCAT);
+  void driver.play({ type: "forget-badge" });
+  driver.tick(0.1);
+  expect(pose.savedSize).toBeLessThan(1);
+  await finish(driver, 1);
+  expect(pose).toMatchObject({ saved: null, savedSize: 1 });
+
+  void driver.play({ type: "badge", show: true, from: "real" });
+  await finish(driver, 1);
+  void driver.play({ type: "save-badge" });
+  await finish(driver, 2);
+  expect(pose.saved).toBe(1);
+});
+
+test("a fake badge never reaches the laptop", async () => {
+  const { driver } = setup();
+  void driver.play({ type: "badge", show: true, from: "fake" });
+  await finish(driver, 1);
+  await driver.play({ type: "save-badge" });
+  await driver.play({ type: "forget-badge" });
+  expect(driver.pose).toMatchObject({ saved: null, badge: { size: 1 } });
 });

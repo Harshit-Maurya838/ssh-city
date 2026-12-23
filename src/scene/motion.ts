@@ -9,6 +9,9 @@ export const back = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 export const smooth = (t: number) =>
   t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
 
+/** Starts fast and ends slowly. */
+export const settle = (t: number) => 1 - (1 - t) ** 3;
+
 export const mix = (from: number, to: number, t: number) =>
   from + (to - from) * t;
 
