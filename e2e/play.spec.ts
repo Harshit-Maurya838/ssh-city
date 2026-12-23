@@ -6,8 +6,12 @@ const CONNECT_CHIPS = ["ssh", USER, "@", HOST];
 
 let errors: string[];
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   errors = [];
+  // Only Vercel serves the analytics script. Here it would be a 404 error.
+  await page.route("**/_vercel/insights/**", (route) =>
+    route.fulfill({ contentType: "text/javascript", body: "" }),
+  );
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
