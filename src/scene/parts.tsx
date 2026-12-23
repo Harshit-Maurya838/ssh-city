@@ -17,6 +17,7 @@ import {
   SRGBColorSpace,
   TorusGeometry,
 } from "three";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 export { GROUND, LAPTOP_X, SERVER_X } from "./places";
 
@@ -36,8 +37,8 @@ export const materials = {
   skin: lambert(0xf2b28c),
   white: lambert(0xffffff),
 };
-export const ledMaterial = new MeshBasicMaterial({ color: 0xffcf33 });
-export const ledOffMaterial = new MeshBasicMaterial({ color: 0x7a4a2a });
+/** White, because every light has its own colour. */
+export const ledMaterial = new MeshBasicMaterial();
 export const tunnelMaterial = new MeshLambertMaterial({
   color: 0x2c8d92,
   transparent: true,
@@ -114,11 +115,14 @@ export const arch = (width: number, height: number, depth: number) =>
     shape.lineTo(radius, height - radius);
     shape.absarc(0, height - radius, radius, 0, Math.PI, false);
     shape.lineTo(-radius, 0);
-    return new ExtrudeGeometry(shape, {
-      depth,
-      bevelEnabled: false,
-      curveSegments: 14,
-    }).rotateY(-Math.PI / 2);
+    // Gives it an index, like the other shapes, so `Merged` can join them.
+    return mergeVertices(
+      new ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled: false,
+        curveSegments: 14,
+      }).rotateY(-Math.PI / 2),
+    );
   });
 
 /** A mesh that casts and catches shadows. */

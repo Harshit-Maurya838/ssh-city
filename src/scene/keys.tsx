@@ -2,6 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { type RefObject, useRef } from "react";
 import type { Group } from "three";
 import type { Pose } from "./driver";
+import { Merged } from "./merged";
 import { keyAt, mix, noteAt, padlockAt } from "./motion";
 import {
   Ball,
@@ -18,10 +19,12 @@ type Ref = RefObject<Group | null>;
 function Key({ ref }: { ref: Ref }) {
   return (
     <group ref={ref}>
-      <Solid geometry={keyRing} paint="sun" position-y={0.62} />
-      <Box size={[0.2, 1.35, 0.2]} at={[0, -1.12, 0]} paint="sun" />
-      <Box size={[0.36, 0.17, 0.18]} at={[0.24, -1.05, 0]} paint="sun" />
-      <Box size={[0.28, 0.17, 0.18]} at={[0.2, -0.72, 0]} paint="sun" />
+      <Merged>
+        <Solid geometry={keyRing} paint="sun" position-y={0.62} />
+        <Box size={[0.2, 1.35, 0.2]} at={[0, -1.12, 0]} paint="sun" />
+        <Box size={[0.36, 0.17, 0.18]} at={[0.24, -1.05, 0]} paint="sun" />
+        <Box size={[0.28, 0.17, 0.18]} at={[0.2, -0.72, 0]} paint="sun" />
+      </Merged>
     </group>
   );
 }
@@ -30,22 +33,26 @@ function Padlock({ ref, shackle }: { ref: Ref; shackle: Ref }) {
   return (
     <group ref={ref}>
       <group ref={shackle}>
-        <Solid geometry={shackleArch} paint="cream" position-y={0.28} />
-        {/* Long enough to stay in the body when the padlock opens. */}
-        {[-0.37, 0.37].map((x) => (
-          <Cylinder
-            key={x}
-            top={0.11}
-            height={0.6}
-            sides={10}
-            at={[x, -0.3, 0]}
-            paint="cream"
-          />
-        ))}
+        <Merged>
+          <Solid geometry={shackleArch} paint="cream" position-y={0.28} />
+          {/* Long enough to stay in the body when the padlock opens. */}
+          {[-0.37, 0.37].map((x) => (
+            <Cylinder
+              key={x}
+              top={0.11}
+              height={0.6}
+              sides={10}
+              at={[x, -0.3, 0]}
+              paint="cream"
+            />
+          ))}
+        </Merged>
       </group>
-      <Box size={[1.15, 0.95, 0.42]} at={[0, -0.95, 0]} paint="sun" />
-      <Ball radius={0.13} at={[0, -0.42, 0.2]} paint="ink" />
-      <Box size={[0.1, 0.32, 0.06]} at={[0, -0.78, 0.2]} paint="ink" />
+      <Merged>
+        <Box size={[1.15, 0.95, 0.42]} at={[0, -0.95, 0]} paint="sun" />
+        <Ball radius={0.13} at={[0, -0.42, 0.2]} paint="ink" />
+        <Box size={[0.1, 0.32, 0.06]} at={[0, -0.78, 0.2]} paint="ink" />
+      </Merged>
     </group>
   );
 }
@@ -53,10 +60,12 @@ function Padlock({ ref, shackle }: { ref: Ref; shackle: Ref }) {
 function Note({ ref, stamp }: { ref: Ref; stamp: Ref }) {
   return (
     <group ref={ref}>
-      <Box size={[1.05, 0.72, 0.06]} at={[0, -0.36, 0]} paint="white" />
-      {[0.14, -0.02].map((y) => (
-        <Box key={y} size={[0.46, 0.05, 0.02]} at={[-0.2, y, 0.04]} paint="ink" />
-      ))}
+      <Merged>
+        <Box size={[1.05, 0.72, 0.06]} at={[0, -0.36, 0]} paint="white" />
+        {[0.14, -0.02].map((y) => (
+          <Box key={y} size={[0.46, 0.05, 0.02]} at={[-0.2, y, 0.04]} paint="ink" />
+        ))}
+      </Merged>
       <group ref={stamp}>
         <Solid
           geometry={cylinder(0.2, 0.2, 0.04, 20)}

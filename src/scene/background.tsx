@@ -14,6 +14,7 @@ import {
   Solid,
   unitBox,
 } from "./parts";
+import { Merged } from "./merged";
 import { farMaterials } from "./sea";
 
 export function Tree({ x, z, size = 1 }: { x: number; z: number; size?: number }) {
@@ -108,7 +109,11 @@ export function Clouds({ intro, pose }: { intro: boolean; pose: Pose }) {
       ))}
     </group>
   ));
-  return <group ref={sky}>{clouds}</group>;
+  return (
+    <group ref={sky}>
+      <Merged>{clouds}</Merged>
+    </group>
+  );
 }
 
 /** `across` runs along the screen, `depth` away from the player. */
@@ -125,7 +130,7 @@ const FAR_TOWERS = [
 export function FarTowers({ intro }: { intro: boolean }) {
   const { tower, base } = farMaterials;
 
-  return FAR_TOWERS.filter(({ across }) => !intro || across > 0).map(
+  const towers = FAR_TOWERS.filter(({ across }) => !intro || across > 0).map(
     ({ across, depth, width, height }) => (
       <group
         key={across}
@@ -162,4 +167,5 @@ export function FarTowers({ intro }: { intro: boolean }) {
       </group>
     ),
   );
+  return <Merged>{towers}</Merged>;
 }

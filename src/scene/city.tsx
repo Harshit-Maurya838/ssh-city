@@ -49,6 +49,10 @@ function watchFrameloop(onChange: () => void) {
   };
 }
 
+/** A phone, upright or sideways. It gets fewer pixels and a smaller shadow map. */
+const isSmall = () =>
+  matchMedia("(max-width: 560px), (max-height: 500px)").matches;
+
 /** Sideways drags turn the city. `touch-pan-y` leaves up and down to the page. */
 function useDrag(driver: Driver) {
   const drag = useRef<{ x: number; turn: number } | null>(null);
@@ -114,7 +118,7 @@ function CameraRig({ intro, pose }: { intro: boolean; pose: Pose }) {
   return null;
 }
 
-function Light() {
+function Light({ shadowSize }: { shadowSize: number }) {
   return (
     <>
       <hemisphereLight args={[0xffffff, 0xd98a86, 1.9]} />
@@ -123,7 +127,7 @@ function Light() {
         intensity={2.5}
         position={[-9, 17, 11]}
         castShadow
-        shadow-mapSize={[1536, 1536]}
+        shadow-mapSize={[shadowSize, shadowSize]}
         shadow-normalBias={0.04}
         shadow-camera-left={-15}
         shadow-camera-right={15}
@@ -157,6 +161,8 @@ export default function City({
       () => invalidate(),
     ),
   );
+  // Read once: a new size would need a new shadow map.
+  const [small] = useState(isSmall);
   const frameloop = useSyncExternalStore(watchFrameloop, getFrameloop);
   const drag = useDrag(driver);
 
@@ -168,7 +174,7 @@ export default function City({
         orthographic
         // `manual` stops the Canvas from resetting the edges CameraRig sets.
         camera={{ manual: true, near: -60, far: 120 }}
-        dpr={[1, 2]}
+        dpr={[1, small ? 1.5 : 2]}
         flat
         frameloop={frameloop}
         gl={{ powerPreference: "low-power" }}
@@ -177,7 +183,7 @@ export default function City({
         <DriverRig driver={driver} connect={connect} />
         <CameraRig intro={intro} pose={driver.pose} />
         {!intro && <LabelRig layerRef={labels} pose={driver.pose} />}
-        <Light />
+        <Light shadowSize={small ? 1024 : 1536} />
         <Sea level={level} />
         <Ripples x={LAPTOP_X} size={5.5} pose={driver.pose} />
         <Ripples x={SERVER_X} size={6.2} pose={driver.pose} />
