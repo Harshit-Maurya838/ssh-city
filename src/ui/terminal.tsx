@@ -103,7 +103,7 @@ export function Terminal() {
   return (
     <div
       onClick={focusFromClick}
-      className="grid grid-rows-[minmax(60px,1fr)_auto_auto] bg-ink text-[#ffe9d2]"
+      className="grid grid-rows-[minmax(65px,1fr)_auto_auto] bg-ink text-[#ffe9d2]"
     >
       <div
         ref={log}

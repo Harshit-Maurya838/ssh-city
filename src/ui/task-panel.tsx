@@ -18,6 +18,10 @@ export function RichText({ text }: { text: string }) {
   });
 }
 
+/** On phones a fingerprint gets the full width, under its label. */
+const ownLine = (value: string) =>
+  value.startsWith("SHA256:") ? "max-[560px]:col-span-2" : "";
+
 export function TaskPanel() {
   const brief = useGame((state) => state.brief);
 
@@ -38,9 +42,9 @@ export function TaskPanel() {
           <dl className="mt-0.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-0.5 text-[15px]">
             {brief.facts.map(({ label, value, hot }) => (
               <Fragment key={label}>
-                <dt className="font-semibold">{label}</dt>
+                <dt className={`font-semibold ${ownLine(value)}`}>{label}</dt>
                 <dd
-                  className={`font-mono text-sm leading-[1.6] wrap-anywhere ${
+                  className={`font-mono text-sm leading-[1.6] wrap-anywhere ${ownLine(value)} ${
                     hot
                       ? "-ml-[5px] justify-self-start rounded-[5px] bg-sun px-[5px]"
                       : ""
