@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PlayScreen } from "@/ui/play-screen";
 
 const levelNames = new Map([
   ["1", "Log in"],
@@ -14,8 +15,10 @@ export function generateStaticParams() {
 }
 
 export default async function PlayPage({ params }: PageProps<"/play/[level]">) {
-  const name = levelNames.get((await params).level);
+  const { level } = await params;
+  const name = levelNames.get(level);
   if (!name) notFound();
+  if (level === "1") return <PlayScreen level={1} name={name} />;
 
   return (
     <main className="p-5">

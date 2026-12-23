@@ -4,11 +4,16 @@ import type { Beat, Brief, GameState, LevelId, SceneEvent, Turn } from "@/sim/ty
 
 type SceneDriver = (event: SceneEvent) => Promise<void>;
 
+/** `command` marks an echo typed at the shell prompt, not a yes/no answer. */
+type Line = Extract<Beat, { kind: "line" }> & { command?: boolean };
+
 type GameStore = {
   /** Null until a level is opened. Changes after the last beat of a turn. */
   game: GameState | null;
-  lines: Extract<Beat, { kind: "line" }>[];
+  lines: Line[];
   brief: Brief | null;
+  /** True from the moment the player walks into the tower. */
+  loggedIn: boolean;
   /** True while beats are playing. Input is refused then. */
   busy: boolean;
   /** Opens or restarts a level and drops the beats still waiting. */
@@ -31,7 +36,14 @@ export const useGame = create<GameStore>()((set, get) => {
     for (const beat of beats) {
       switch (beat.kind) {
         case "line":
-          set(({ lines }) => ({ lines: [...lines, beat] }));
+          set(({ lines, game }) => ({
+            lines: [
+              ...lines,
+              beat.tone === "input" && game?.mode === "command"
+                ? { ...beat, command: true }
+                : beat,
+            ],
+          }));
           break;
         case "clear":
           set({ lines: [] });
@@ -43,6 +55,7 @@ export const useGame = create<GameStore>()((set, get) => {
           set(({ brief }) => ({ brief: brief && { ...brief, why: beat.text } }));
           break;
         case "scene":
+          if (beat.event.type === "enter-tower") set({ loggedIn: true });
           try {
             await playScene?.(beat.event);
           } catch (error) {
@@ -59,11 +72,18 @@ export const useGame = create<GameStore>()((set, get) => {
     game: null,
     lines: [],
     brief: null,
+    loggedIn: false,
     busy: false,
     open(level) {
       const turn = start(level);
       run++;
-      set({ game: turn.state, lines: [], brief: null, busy: true });
+      set({
+        game: turn.state,
+        lines: [],
+        brief: null,
+        loggedIn: false,
+        busy: true,
+      });
       return playTurn(turn);
     },
     async send(input) {

@@ -96,6 +96,32 @@ test("a scene that fails does not lock the terminal", async () => {
   log.mockRestore();
 });
 
+test("only echoes from the shell prompt are marked as commands", async () => {
+  await store().send(LINE);
+  await store().send("yes");
+  const echoes = store().lines.filter((line) => line.tone === "input");
+  expect(echoes.map(({ text, command }) => [text, command])).toEqual([
+    [LINE, true],
+    ["yes", undefined],
+  ]);
+});
+
+test("the player is logged in while still walking into the tower", async () => {
+  await store().send(LINE);
+  await store().send("yes");
+  const { waiting, finishNext } = fakeDriver();
+  const sent = store().send(PASSWORD);
+  while (waiting[0].event.type !== "enter-tower") {
+    expect(store().loggedIn).toBe(false);
+    await finishNext();
+  }
+  expect(store()).toMatchObject({ loggedIn: true, busy: true });
+  await finishNext();
+  await sent;
+  await store().open(1);
+  expect(store().loggedIn).toBe(false);
+});
+
 test("clear empties the terminal", async () => {
   await store().send("pwd");
   expect(texts()).toEqual(["pwd", "/home/player"]);
