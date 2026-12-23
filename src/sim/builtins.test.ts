@@ -10,6 +10,7 @@ const fresh: World = {
   tunnelSealed: false,
   hasKeyPair: false,
   padlockOnTower: false,
+  forward: null,
 };
 const known: World = { ...fresh, knownHost: "real" };
 const full: World = { ...known, hasKeyPair: true };

@@ -27,6 +27,7 @@ const inMode = (mode: InputMode): GameState => ({
     tunnelSealed: false,
     hasKeyPair: false,
     padlockOnTower: false,
+    forward: null,
   },
   outcome: "playing",
 });

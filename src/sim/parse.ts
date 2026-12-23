@@ -1,4 +1,5 @@
 import { HOST, LAPTOP_USER, USER } from "./facts";
+import type { Forward } from "./types";
 
 export type Tool = "ssh" | "ssh-copy-id";
 export type Failure = { ok: false; lines: string[]; why: string };
@@ -8,9 +9,11 @@ export type Target = {
   host: string;
   port: number;
   userGiven: boolean;
+  /** The first -L, with the door it opens on the laptop. */
+  forward?: Forward & { door: number };
 };
 
-export const REAL_TOOLS = ["ssh", "ssh-keygen", "ssh-copy-id", "scp", "sftp", "rsync"];
+export const REAL_TOOLS = ["ssh", "ssh-keygen", "ssh-copy-id", "scp", "sftp", "rsync", "curl"];
 
 // Option letters from the OpenSSH 10.6 usage messages.
 const OPTIONS = {
@@ -30,23 +33,42 @@ const usage = (tool: Tool) => `usage: ${tool} [user@]host`;
 const sshError = (tool: Tool, text: string) =>
   `${tool === "ssh" ? "" : "/usr/bin/ssh-copy-id: ERROR: "}ssh: ${text}`;
 
+export const wrongTool = (name: string, tool: string) =>
+  fail(
+    `That isn’t the command for this step. Start with \`${tool}\`.`,
+    REAL_TOOLS.includes(name)
+      ? `${name} is a real command, but it isn’t what this step needs.`
+      : `${name}: command not found`,
+  );
+
+const isPort = (text: string) =>
+  /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= 65535;
+
+/**
+ * Reads [address:]door:host:port, or returns null.
+ * shortcut: no socket paths, IPv6 or names like "http", add them if a level needs them.
+ */
+function parseForward(value: string): Target["forward"] | null {
+  const parts = value.split(":");
+  if (parts.length !== 3 && parts.length !== 4) return null;
+  const [door, host, port] = parts.slice(-3);
+  if (!isPort(door) || !isPort(port)) return null;
+  return { door: Number(door), host: host.toLowerCase(), port: Number(port) };
+}
+
 /** Reads the command the way OpenSSH does. It does not judge the user or port. */
 export function parseTarget(input: string, tool: Tool): Target | Failure {
   const words = input.trim().split(/\s+/);
   const name = words[0];
   if (name !== tool) {
-    return fail(
-      `That isn’t the command for this step. Start with \`${tool}\`.`,
-      REAL_TOOLS.includes(name)
-        ? `${name} is a real command, but it isn’t what this step needs.`
-        : `${name}: command not found`,
-    );
+    return wrongTool(name, tool);
   }
 
   const { alone, withValue } = OPTIONS[tool];
   let destination: string | undefined;
   let user: string | undefined;
   let port: number | undefined;
+  let forward: Target["forward"];
   let extra: string | undefined;
 
   for (let i = 1; i < words.length; i++) {
@@ -93,14 +115,25 @@ export function parseTarget(input: string, tool: Tool): Target | Failure {
         i++;
       }
       if (letter === "p") {
-        const number = /^\d+$/.test(value) ? Number(value) : 0;
-        if (number < 1 || number > 65535) {
+        if (!isPort(value)) {
           return fail(
             "A port is a number from 1 to 65535. SSH uses door 22 by default.",
             `Bad port '${value}'`,
           );
         }
-        port ??= number;
+        port ??= Number(value);
+      }
+      if (letter === "L") {
+        const parsed = parseForward(value);
+        if (!parsed) {
+          return fail(
+            value.split(":").length === 3 && !/^:|:$/.test(value)
+              ? "The first and the last part of `-L` are doors: numbers from 1 to 65535."
+              : "`-L` needs three parts with `:` between them: your door, the archive, its door.",
+            `Bad local forwarding specification '${value}'`,
+          );
+        }
+        forward ??= parsed;
       }
       if (letter === "l" && tool === "ssh") user ??= value;
       break;
@@ -146,6 +179,7 @@ export function parseTarget(input: string, tool: Tool): Target | Failure {
     host,
     port: port ?? 22,
     userGiven: user !== undefined,
+    ...(forward && { forward }),
   };
 }
 

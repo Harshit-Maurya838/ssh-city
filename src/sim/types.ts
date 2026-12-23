@@ -1,4 +1,4 @@
-export type LevelId = 1 | 2 | 3;
+export type LevelId = 1 | 2 | 3 | 4;
 export type InputMode = "command" | "yesno" | "password";
 export type Fact = { label: string; value: string; hot?: boolean };
 /** What an in-game button does. It is not a typed command. */
@@ -11,6 +11,7 @@ export type Brief = {
   chips: Chip[];
   answer?: string;
 };
+export type Forward = { host: string; port: number };
 export type World = {
   knownHost: "none" | "real" | "fake";
   impostor: boolean;
@@ -18,6 +19,8 @@ export type World = {
   tunnelSealed: boolean;
   hasKeyPair: boolean;
   padlockOnTower: boolean;
+  /** Where door 8080 on the laptop leads, as seen from the tower. */
+  forward: Forward | null;
 };
 export type SceneEvent =
   | { type: "bridge"; up: boolean }
@@ -31,7 +34,10 @@ export type SceneEvent =
   | { type: "restore-tower" }
   | { type: "make-keys" }
   | { type: "send-padlock" }
-  | { type: "sign-note" };
+  | { type: "sign-note" }
+  | { type: "forward"; open: boolean }
+  /** Goes in at door 8080. `page` says if it brings a page back. */
+  | { type: "parcel"; to: "archive" | "tower"; page: boolean };
 export type Beat =
   | {
       kind: "line";

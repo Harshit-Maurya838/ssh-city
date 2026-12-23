@@ -94,7 +94,7 @@ export function runBuiltin(input: string, world: World): Beat[] | null {
     case "help":
       return [
         line(
-          "Useful here: ssh, ssh-keygen, ssh-copy-id, ls ~/.ssh, cat, whoami, clear",
+          "Useful here: ssh, ssh-keygen, ssh-copy-id, curl, ls ~/.ssh, cat, whoami, clear",
         ),
       ];
     case "whoami":
