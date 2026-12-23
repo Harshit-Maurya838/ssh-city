@@ -13,5 +13,14 @@ export const TOWER_BADGE = { x: -0.2, y: 6.1, z: 0 };
 export const SAVED_BADGE = { x: LAPTOP_X - 0.1, y: 5.1, z: -0.9 };
 export const BADGE_SIZE = 2.5;
 
+/** The key pair over the laptop, and the padlock's place by door 22. */
+export const KEY = { x: LAPTOP_X + 0.95, y: 5, z: -0.9 };
+export const PADLOCK = { x: LAPTOP_X - 1.35, y: 5, z: -0.9 };
+export const PADLOCK_AT_DOOR = { x: SERVER_X - 3.1, y: GROUND + 1.15, z: -0.95 };
+
+/** Where the note is signed, and where the padlock checks it. */
+export const NOTE = { x: LAPTOP_X + 0.95, y: 2.6, z: 1.6 };
+export const NOTE_AT_DOOR = { x: SERVER_X - 3.1, y: GROUND + 1.6, z: -0.3 };
+
 /** Camera angle around the town in radians: normal, and how far a drag goes. */
 export const TURN = { start: 0.72, min: 0.2, max: 1.15 };

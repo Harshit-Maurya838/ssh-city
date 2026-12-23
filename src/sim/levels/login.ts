@@ -1,15 +1,14 @@
 import { line, scene, why } from "../beats";
-import { HOST, PASSWORD, REAL_FINGERPRINT, USER } from "../facts";
-import { checkPort, parseTarget } from "../parse";
+import { PASSWORD, REAL_FINGERPRINT, USER } from "../facts";
 import type { Beat, Brief, GameState, Level, Turn } from "../types";
 import {
   ADDED,
   checkPassword,
   CONNECT,
   connectChips,
-  explain,
   firstVisit,
   letter,
+  refuse,
   withPassword,
 } from "./shared";
 
@@ -42,33 +41,8 @@ const passwordBrief: Brief = {
 };
 
 function connect(state: GameState, input: string): Turn {
-  const target = parseTarget(input, "ssh");
-  if (!target.ok) return { state, beats: explain(target) };
-  const wrongPort = checkPort(target.port, "ssh");
-  if (wrongPort) return { state, beats: explain(wrongPort) };
-
-  const { user, userGiven } = target;
-  if (user !== USER) {
-    return {
-      state,
-      beats: [
-        scene({ type: "bridge", up: true }),
-        scene({
-          type: "say",
-          who: "guard",
-          text: `I don’t know ${user.length > 12 ? "you" : user}.`,
-        }),
-        line(`${user}@${HOST}: Permission denied (publickey,password).`, "bad"),
-        why(
-          userGiven
-            ? `The tower has no user with that name. Your letter says **${USER}**.`
-            : `You didn’t say who you are, so SSH used your laptop’s username, **${user}**. The tower doesn’t know ${user}.`,
-        ),
-        scene({ type: "say", who: "guard", text: null }),
-        scene({ type: "bridge", up: false }),
-      ],
-    };
-  }
+  const refused = refuse(state, input, "ssh");
+  if (refused) return refused;
 
   return {
     state: {

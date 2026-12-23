@@ -1,11 +1,15 @@
 import { expect, test, vi } from "vitest";
 import { createDriver } from "./driver";
+import { keyAt } from "./motion";
+import { KEY } from "./places";
 
 const LOWERED = {
   bridgeUp: false,
   tunnelSealed: false,
   knownHost: "none",
   impostor: false,
+  hasKeyPair: false,
+  padlockOnTower: false,
 } as const;
 const RAISED = { ...LOWERED, bridgeUp: true };
 const UP = { type: "bridge", up: true } as const;
@@ -247,4 +251,53 @@ test("a fake badge never reaches the laptop", async () => {
   await driver.play({ type: "save-badge" });
   await driver.play({ type: "forget-badge" });
   expect(driver.pose).toMatchObject({ saved: null, badge: { size: 1 } });
+});
+
+const WITH_KEYS = { ...LOWERED, knownHost: "real", hasKeyPair: true } as const;
+
+test("the key appears first, then the padlock", async () => {
+  const { driver } = setup();
+  const { pose } = driver;
+  void driver.play({ type: "make-keys" });
+  await finish(driver, 0.5);
+  expect(pose).toMatchObject({ keySize: 1, padlockSize: 0 });
+  await finish(driver, 1);
+  expect(pose).toMatchObject({ keySize: 1, padlockSize: 1, padlock: 0 });
+});
+
+test("the padlock crosses and stays by the door, also after a reconnect", async () => {
+  const { driver } = setup();
+  const { pose } = driver;
+  driver.reset(WITH_KEYS);
+  expect(pose).toMatchObject({ keySize: 1, padlockSize: 1, padlock: 0 });
+  void driver.play({ type: "send-padlock" });
+  await finish(driver, 2);
+  expect(pose).toMatchObject({ keySize: 1, padlock: 1 });
+
+  driver.reset({ ...WITH_KEYS, padlockOnTower: true });
+  expect(pose).toMatchObject({ keySize: 1, padlock: 1 });
+});
+
+test("only a signed note crosses, and the key stays on its island", async () => {
+  for (const calm of [false, true]) {
+    const { driver } = setup({ calm });
+    const { pose } = driver;
+    driver.reset({ ...WITH_KEYS, padlockOnTower: true });
+    const done = vi.fn();
+    void driver.play({ type: "sign-note" }).then(done);
+    expect(pose.note).toEqual({ size: 1, signed: false, flight: 0 });
+
+    let furthest = 0;
+    for (let step = 0; step < 60; step++) {
+      await finish(driver, 0.1);
+      if (pose.note.flight > 0) expect(pose.note.signed).toBe(true);
+      furthest = Math.max(furthest, pose.note.flight);
+      const { x, z } = keyAt(pose.keyDip);
+      expect({ x, z }).toEqual({ x: KEY.x, z: KEY.z });
+      expect(pose.keySize).toBe(1);
+    }
+    expect(furthest).toBe(1);
+    expect(done).toHaveBeenCalled();
+    expect(pose).toMatchObject({ padlock: 1, shackle: 1, note: { size: 0 } });
+  }
 });

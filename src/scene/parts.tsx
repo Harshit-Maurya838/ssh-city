@@ -86,6 +86,8 @@ export const signPlane = new PlaneGeometry(0.92, 0.46);
 /** Half a tube, one unit long. */
 export const tunnelShell = new CylinderGeometry(1.02, 1.02, 1, 24, 1, true, 0, Math.PI);
 export const ringArch = new TorusGeometry(1.04, 0.075, 8, 20, Math.PI);
+export const keyRing = new TorusGeometry(0.42, 0.13, 10, 24);
+export const shackleArch = new TorusGeometry(0.37, 0.11, 10, 20, Math.PI);
 export const rippleSquare = new RingGeometry(0.955, 1, 4, 1, Math.PI / 4);
 
 const cache = new Map<string, BufferGeometry>();

@@ -3,12 +3,15 @@ import { type RefObject, useEffect } from "react";
 import { type OrthographicCamera, Vector3 } from "three";
 import { HOST } from "@/sim/facts";
 import type { Pose } from "./driver";
-import { savedBadgeAt } from "./motion";
+import { noteAt, savedBadgeAt } from "./motion";
 import { avoid, placeLabel, type Rect, type Size } from "./place-label";
 import {
   BADGE_SIZE,
   GROUND,
+  KEY,
   LAPTOP_X,
+  NOTE,
+  PADLOCK,
   SAVED_BADGE,
   SERVER_X,
   TOWER_BADGE,
@@ -21,19 +24,27 @@ const POINTS = {
   spy: new Vector3(0.2, 2.3, 5.4),
   badge: new Vector3(TOWER_BADGE.x, TOWER_BADGE.y - 1.5, TOWER_BADGE.z),
   saved: new Vector3(SAVED_BADGE.x, SAVED_BADGE.y - 1.5, SAVED_BADGE.z),
+  key: new Vector3(KEY.x, KEY.y + 1.25, KEY.z),
+  padlock: new Vector3(PADLOCK.x, PADLOCK.y - 1.05, PADLOCK.z),
+  note: new Vector3(NOTE.x, NOTE.y - 0.45, NOTE.z),
 };
 type Spot = keyof typeof POINTS;
 
 // Hidden until a frame has put them in place.
 const BASE = "invisible absolute top-0 left-0 font-semibold leading-tight";
-const TAG = `${BASE} rounded-lg bg-ink px-2 py-0.5 text-[13px] whitespace-nowrap text-cream min-[561px]:px-2.5 min-[561px]:py-[3px] min-[561px]:text-sm`;
+const TAG_SHAPE = `${BASE} rounded-lg px-2 py-0.5 text-[13px] whitespace-nowrap min-[561px]:px-2.5 min-[561px]:py-[3px] min-[561px]:text-sm`;
+const TAG = `${TAG_SHAPE} bg-ink text-cream`;
+const SUN_TAG = `${TAG_SHAPE} bg-sun text-ink`;
 const BUBBLE = `${BASE} w-max max-w-[140px] rounded-xl bg-white px-2.5 py-[5px] text-sm font-bold after:absolute after:-bottom-[7px] after:left-[calc(50%-7px)] after:border-7 after:border-b-0 after:border-transparent after:border-t-white min-[561px]:max-w-[210px] sideways:max-w-[140px]! min-[561px]:px-3 min-[561px]:py-[7px] min-[561px]:text-[15px]`;
 
 /** The HTML that lies over the Canvas. `LabelRig` shows, fills and moves it. */
 export function Labels({
   layerRef,
+  withKeys,
 }: {
   layerRef: RefObject<HTMLDivElement | null>;
+  /** Shows the labels of the key pair in place of those of the badges. */
+  withKeys: boolean;
 }) {
   return (
     <div
@@ -49,12 +60,26 @@ export function Labels({
       >
         {HOST}
       </div>
-      <div data-spot="badge" className={TAG}>
-        Badge the tower shows
-      </div>
-      <div data-spot="saved" className={TAG}>
-        Saved in known_hosts
-      </div>
+      {withKeys ? (
+        <>
+          <div data-spot="key" className={SUN_TAG}>
+            Private key: stays here
+          </div>
+          <div data-spot="padlock" className={SUN_TAG}>
+            Public key: give away
+          </div>
+          <div data-spot="note" className={TAG} />
+        </>
+      ) : (
+        <>
+          <div data-spot="badge" className={TAG}>
+            Badge the tower shows
+          </div>
+          <div data-spot="saved" className={TAG}>
+            Saved in known_hosts
+          </div>
+        </>
+      )}
       <div data-spot="guard" className={BUBBLE} />
       <div data-spot="spy" className={BUBBLE} />
     </div>
@@ -69,6 +94,7 @@ function badgeRects(pose: Pose, camera: OrthographicCamera, picture: Size) {
   const side = BADGE_SIZE * unit;
   const spots = [];
   if (pose.badge.size > 0) spots.push(TOWER_BADGE);
+  // In level 3 no badge is drawn, but the key and padlock fill the same place.
   if (pose.saved !== null) spots.push(savedBadgeAt(pose.saved));
   return spots.map((spot): Rect => {
     point.copy(spot).project(camera);
@@ -90,6 +116,12 @@ function isShown(spot: Spot, pose: Pose) {
       return pose.badge.labelled;
     case "saved":
       return pose.saved === 1 && pose.savedSize === 1;
+    case "key":
+      return pose.keySize === 1;
+    case "padlock":
+      return pose.padlockSize === 1 && pose.padlock === 0;
+    case "note":
+      return pose.note.size === 1;
     default:
       return true;
   }
@@ -121,16 +153,22 @@ function placeAll(
         label.toggleAttribute("data-caught", caught);
       }
     }
+    if (spot === "note") {
+      const name = pose.note.signed ? "Signed note" : "One-time note";
+      if (label.textContent !== name) label.textContent = name;
+      POINTS.note.copy(noteAt(pose.note.flight)).y -= 0.45;
+    }
     const size = { width: label.offsetWidth, height: label.offsetHeight };
     point.copy(POINTS[spot]).project(camera);
-    const kind = isBubble
-      ? "bubble"
-      : spot === "badge" || spot === "saved"
-        ? "caption"
-        : "tag";
+    const kind =
+      isBubble || spot === "key"
+        ? "bubble"
+        : spot === "laptop" || spot === "tower"
+          ? "tag"
+          : "caption";
     let place = placeLabel(point, size, picture, kind);
     // Bubbles and captions never hide a badge, so players can compare them.
-    if (kind !== "tag") place = avoid({ ...place, ...size }, badges, picture);
+    if (isBubble || spot === "badge" || spot === "saved") place = avoid({ ...place, ...size }, badges, picture);
     label.style.transform = `translate(${Math.round(place.x)}px, ${Math.round(place.y)}px)`;
   }
 }
