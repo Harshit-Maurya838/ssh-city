@@ -3,6 +3,7 @@ import {
   BoxGeometry,
   type BufferGeometry,
   CanvasTexture,
+  Color,
   CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
@@ -11,6 +12,7 @@ import {
   PlaneGeometry,
   RingGeometry,
   Shape,
+  ShapeGeometry,
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
@@ -32,6 +34,8 @@ export const materials = {
   teal: lambert(0x17686f),
   sun: lambert(0xffcf33),
   red: lambert(0xc81d3c),
+  leaf: lambert(0x3f8a5c),
+  skin: lambert(0xf2b28c),
 };
 export const ledMaterial = new MeshBasicMaterial({ color: 0xffcf33 });
 export const tunnelMaterial = new MeshLambertMaterial({
@@ -46,12 +50,40 @@ export const rippleMaterial = new MeshBasicMaterial({
   transparent: true,
   opacity: 0.2,
 });
+export const cloudMaterial = new MeshLambertMaterial({
+  color: 0xffffff,
+  emissive: 0xffffff,
+  emissiveIntensity: 0.18,
+});
+export const sailMaterial = new MeshLambertMaterial({
+  color: 0xffffff,
+  side: DoubleSide,
+});
+
+const WHITE = new Color(0xffffff);
+const palerCache = new Map<string, MeshBasicMaterial>();
+
+/** The sea colour mixed with some white, for things far away. */
+export function paler(sea: number, amount: number) {
+  const key = `${sea} ${amount}`;
+  let material = palerCache.get(key);
+  if (!material) {
+    const color = new Color(sea).lerp(WHITE, amount);
+    palerCache.set(key, (material = new MeshBasicMaterial({ color })));
+  }
+  return material;
+}
 
 type Paint = keyof typeof materials;
 type Vec3 = [number, number, number];
 
 export const unitBox = new BoxGeometry();
-export const dome = new SphereGeometry(0.95, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+/** Radius 1. Scale it to size. */
+export const ball = new SphereGeometry(1, 20, 14);
+export const dome = new SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+export const sailShape = new ShapeGeometry(
+  new Shape().moveTo(0, 0).lineTo(1.05, 0).lineTo(0, 1.6),
+);
 export const screenPlane = new PlaneGeometry(3.16, 1.98);
 export const signPlane = new PlaneGeometry(0.92, 0.46);
 /** Half a tube, one unit long. */
@@ -67,7 +99,7 @@ function shared(key: string, make: () => BufferGeometry) {
   return geometry;
 }
 
-const cylinder = (top: number, bottom: number, height: number, sides: number) =>
+export const cylinder = (top: number, bottom: number, height: number, sides: number) =>
   shared(
     `cylinder ${top} ${bottom} ${height} ${sides}`,
     () => new CylinderGeometry(top, bottom, height, sides),
@@ -134,6 +166,19 @@ export function Cylinder({
       position={[x, y + height / 2, z]}
     />
   );
+}
+
+/** `at` is the centre. */
+export function Ball({
+  radius,
+  at,
+  paint,
+}: {
+  radius: number;
+  at: Vec3;
+  paint: Paint;
+}) {
+  return <Solid geometry={ball} paint={paint} position={at} scale={radius} />;
 }
 
 function picture(

@@ -3,10 +3,12 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { OrthographicCamera } from "three";
 import type { LevelId } from "@/sim/types";
+import { Clouds, FarTowers, Sailboat } from "./background";
 import { Bridge, Ripples, Tunnel } from "./bridge";
+import { Player, Spy } from "./characters";
 import { frame } from "./frame";
 import { LaptopIsland, ServerIsland } from "./islands";
-import { LAPTOP_X, SERVER_X } from "./parts";
+import { GROUND, LAPTOP_X, SERVER_X } from "./parts";
 
 export type CityProps = {
   /** Level 0 is the home page. */
@@ -73,6 +75,8 @@ export default function City({
   bridgeUp = false,
   tunnelSealed = false,
 }: CityProps) {
+  const intro = level === 0;
+
   return (
     <Canvas
       orthographic
@@ -84,7 +88,7 @@ export default function City({
       gl={{ powerPreference: "low-power" }}
       shadows="percentage"
     >
-      <CameraRig intro={level === 0} />
+      <CameraRig intro={intro} />
       <Light />
       <Sea color={SEA[level]} />
       <Ripples x={LAPTOP_X} size={5.5} />
@@ -93,6 +97,15 @@ export default function City({
       <ServerIsland />
       <Bridge up={bridgeUp} />
       <Tunnel sealed={tunnelSealed} />
+      {intro ? (
+        <Player position={[-1.2, GROUND, 0]} rotation-y={Math.PI / 2} />
+      ) : (
+        <Player position={[LAPTOP_X + 1.75, GROUND, 0.4]} rotation-y={-0.5} />
+      )}
+      <Spy />
+      <Sailboat />
+      <Clouds intro={intro} />
+      <FarTowers sea={SEA[level]} intro={intro} />
     </Canvas>
   );
 }

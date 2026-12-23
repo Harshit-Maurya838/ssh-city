@@ -1,4 +1,5 @@
 import { Suspense, use } from "react";
+import { Guard } from "./characters";
 import {
   arch,
   Box,
@@ -98,13 +99,14 @@ export function Tower() {
       <Box size={[2.3, 0.18, 2.7]} at={[MIDDLE, 6.32, 0]} paint="teal" />
       <Cylinder top={0.8} height={0.55} at={[MIDDLE, 6.5, 0]} paint="cream" />
       <group position={[MIDDLE, 7.05, 0]}>
-        <Solid geometry={dome} paint="teal" />
+        <Solid geometry={dome} paint="teal" scale={0.95} />
         <Cylinder top={0.04} height={1} sides={8} at={[0, 0.9, 0]} paint="ink" />
         <Box size={[0.8, 0.42, 0.05]} at={[0.42, 1.45, 0]} paint="red" />
       </group>
       {DOORS.map((door) => (
         <Door key={door.port} {...door} />
       ))}
+      <Guard />
     </group>
   );
 }

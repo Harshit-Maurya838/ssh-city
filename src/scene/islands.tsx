@@ -1,4 +1,5 @@
 import { Suspense, use } from "react";
+import { Tree } from "./background";
 import {
   Box,
   Cylinder,
@@ -61,6 +62,10 @@ export function LaptopIsland() {
         paint="ink"
       />
       <Box size={[0.62, 0.42, 0.42]} at={[0.9, GROUND + 0.75, 2]} paint="red" />
+      <Tree x={-2.1} z={1.5} />
+      <Tree x={-1.3} z={2.05} size={0.75} />
+      <Tree x={2.05} z={-2} size={0.9} />
+      <Tree x={2.1} z={1.9} size={0.6} />
     </group>
   );
 }
@@ -71,6 +76,10 @@ export function ServerIsland() {
       <Ground width={6.1} />
       <Box size={[1.7, 0.05, 1.7]} at={[-2.1, GROUND, 0]} paint="cream" />
       <Tower />
+      <Tree x={-2.3} z={2.4} size={0.85} />
+      <Tree x={-1.5} z={-2.5} />
+      <Tree x={2.4} z={2.4} size={1.1} />
+      <Tree x={1.5} z={2.65} size={0.7} />
     </group>
   );
 }
