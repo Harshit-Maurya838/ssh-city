@@ -8,7 +8,7 @@ import { useGame } from "./game-store";
 
 type Text = { title: string; text: string };
 
-const WON: Partial<Record<LevelId, Text>> = {
+const WON: Record<LevelId, Text> = {
   1: {
     title: "You logged in",
     text: "You typed one line and four things happened: your laptop found the server, checked its badge, sealed the tunnel and proved who you are.",
@@ -17,7 +17,18 @@ const WON: Partial<Record<LevelId, Text>> = {
     title: "You caught the copycat",
     text: "Most people meet that warning, get annoyed and make it disappear. You checked with a person first. Sometimes the cause is harmless, like a reinstalled server, but you only know once you ask.",
   },
+  3: {
+    title: "No more passwords",
+    text: "Your private key never crossed the bridge. Only a signed note did, so there was no password for anyone to steal.",
+  },
 };
+
+/** The commands to remember, shown after the last level. */
+const COMMANDS = [
+  ["ssh user@host", "Connect to a server."],
+  ["ssh-keygen -t ed25519", "Make a key pair."],
+  ["ssh-copy-id user@host", "Put your public key on a server."],
+];
 
 const LOST: Partial<Record<LevelId, Text>> = {
   2: {
@@ -46,6 +57,7 @@ export function Result({
 
   const result = (lost ? LOST : WON)[level];
   if (!result) return null;
+  const last = level === 3;
   const replay = () => void useGame.getState().open(level);
 
   return (
@@ -73,6 +85,27 @@ export function Result({
         <p id="result-text" className="whitespace-pre-line">
           {result.text}
         </p>
+        {last && (
+          <>
+            <dl className="grid gap-2">
+              {COMMANDS.map(([command, meaning]) => (
+                <div
+                  key={command}
+                  className="rounded-xl bg-ink px-3.5 py-2.5 text-cream"
+                >
+                  <dt className="font-mono font-semibold wrap-anywhere text-sun">
+                    {command}
+                  </dt>
+                  <dd>{meaning}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>
+              These three work in a real terminal too. Planned next levels:
+              tunnels, jump hosts and stopping bots.
+            </p>
+          </>
+        )}
         {!lost && (
           <dl className="grid gap-3">
             {words
@@ -100,18 +133,20 @@ export function Result({
           <>
             <Link
               data-main
-              href={`/play/${level + 1}`}
+              href={`/play/${last ? 1 : level + 1}`}
               className="inline-flex min-h-12 items-center rounded-[14px] bg-sun px-6 py-2.5 font-bold hover:bg-[#ffdc66] focus-visible:outline-ink"
             >
-              Play level {level + 1}
+              {last ? "Play from level 1" : `Play level ${level + 1}`}
             </Link>
-            <button
-              type="button"
-              onClick={replay}
-              className="min-h-12 cursor-pointer rounded-[14px] px-[18px] py-2.5 font-bold shadow-[inset_0_0_0_2px_currentColor] focus-visible:outline-ink"
-            >
-              Replay
-            </button>
+            {!last && (
+              <button
+                type="button"
+                onClick={replay}
+                className="min-h-12 cursor-pointer rounded-[14px] px-[18px] py-2.5 font-bold shadow-[inset_0_0_0_2px_currentColor] focus-visible:outline-ink"
+              >
+                Replay
+              </button>
+            )}
           </>
         )}
       </div>

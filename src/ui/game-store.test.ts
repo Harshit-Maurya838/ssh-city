@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { HOST, PASSWORD } from "@/sim/facts";
-import type { SceneEvent } from "@/sim/types";
+import type { LevelId, SceneEvent } from "@/sim/types";
 import { setSceneDriver, useGame } from "./game-store";
 
 const LINE = `ssh asha@${HOST}`;
@@ -150,7 +150,7 @@ test("clear empties the terminal", async () => {
 
 test("a level without rules leaves the current one alone", () => {
   const before = store();
-  expect(() => before.open(3)).toThrow("Level 3 is not registered");
+  expect(() => before.open(4 as LevelId)).toThrow("Level 4 is not registered");
   expect(store()).toBe(before);
 });
 
