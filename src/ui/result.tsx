@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { words } from "@/content/words";
 import type { LevelId } from "@/sim/types";
 import { useGame } from "./game-store";
+import { Sheet } from "./sheet";
+import { WordList } from "./word-list";
 
 type Text = { title: string; text: string };
 
@@ -60,66 +61,16 @@ export function Result({
   const replay = () => void useGame.getState().open(level);
 
   return (
-    <dialog
+    <Sheet
       ref={dialog}
-      aria-labelledby="result-title"
+      title={result.title}
       aria-describedby="result-text"
       // The game is over, so there is nothing to go back to with Escape.
       closedby="none"
       onCancel={(event) => event.preventDefault()}
-      className={`${lost ? "bg-red text-white" : "bg-cream text-ink"} m-auto max-h-[calc(100dvh-32px)] w-[min(620px,calc(100vw-32px))] max-w-none flex-col overflow-hidden rounded-[22px] backdrop:bg-[rgb(43_18_48/.62)] open:flex`}
-    >
-      <div
-        tabIndex={0}
-        role="region"
-        aria-labelledby="result-title"
-        className="grid min-h-0 gap-4 overflow-y-auto px-[clamp(22px,4vw,36px)] pt-[clamp(22px,4vw,36px)] pb-4 -outline-offset-4 focus-visible:outline-current"
-      >
-        <h2
-          id="result-title"
-          className="font-display text-[clamp(25px,5vw,34px)] leading-[1.1] font-extrabold text-balance"
-        >
-          {result.title}
-        </h2>
-        <p id="result-text" className="whitespace-pre-line">
-          {result.text}
-        </p>
-        {last && (
-          <>
-            <dl className="grid gap-2">
-              {COMMANDS.map(([command, meaning]) => (
-                <div
-                  key={command}
-                  className="rounded-xl bg-ink px-3.5 py-2.5 text-cream"
-                >
-                  <dt className="font-mono font-semibold wrap-anywhere text-sun">
-                    {command}
-                  </dt>
-                  <dd>{meaning}</dd>
-                </div>
-              ))}
-            </dl>
-            <p>
-              These three work in a real terminal too. Planned next levels:
-              tunnels, jump hosts and stopping bots.
-            </p>
-          </>
-        )}
-        {!lost && (
-          <dl className="grid gap-3">
-            {words
-              .filter((word) => word.level === level)
-              .map(({ slug, term, meaning }) => (
-                <div key={slug}>
-                  <dt className="text-[17px] font-bold">{term}</dt>
-                  <dd className="leading-[1.45]">{meaning}</dd>
-                </div>
-              ))}
-          </dl>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-wrap gap-2.5 px-[clamp(22px,4vw,36px)] pt-3 pb-[clamp(18px,3vw,28px)]">
-        {lost ? (
+      className={lost ? "bg-red text-white" : undefined}
+      actions={
+        lost ? (
           <button
             type="button"
             data-main
@@ -147,8 +98,34 @@ export function Result({
               </button>
             )}
           </>
-        )}
-      </div>
-    </dialog>
+        )
+      }
+    >
+      <p id="result-text" className="whitespace-pre-line">
+        {result.text}
+      </p>
+      {last && (
+        <>
+          <dl className="grid gap-2">
+            {COMMANDS.map(([command, meaning]) => (
+              <div
+                key={command}
+                className="rounded-xl bg-ink px-3.5 py-2.5 text-cream"
+              >
+                <dt className="font-mono font-semibold wrap-anywhere text-sun">
+                  {command}
+                </dt>
+                <dd>{meaning}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            These three work in a real terminal too. Planned next levels:
+            tunnels, jump hosts and stopping bots.
+          </p>
+        </>
+      )}
+      {!lost && <WordList level={level} />}
+    </Sheet>
   );
 }

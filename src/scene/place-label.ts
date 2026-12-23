@@ -1,6 +1,6 @@
 export type Size = { width: number; height: number };
 
-/** Space kept free at the sides, and at the top for the level title. */
+/** Space kept free at the sides, and at the top for the level buttons. */
 const EDGE = 8;
 const TOP = 64;
 

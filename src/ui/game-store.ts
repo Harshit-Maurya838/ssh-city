@@ -10,6 +10,7 @@ import type {
   Turn,
   World,
 } from "@/sim/types";
+import { finishLevel } from "./progress";
 
 export type SceneDriver = {
   play(event: SceneEvent): Promise<void>;
@@ -84,6 +85,7 @@ export const useGame = create<GameStore>()((set, get) => {
       }
     }
     set({ game: state, busy: false });
+    if (state.outcome === "won") finishLevel(state.level);
   }
 
   async function answer(take: (game: GameState) => Turn) {
