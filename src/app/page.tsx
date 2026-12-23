@@ -1,13 +1,15 @@
 import Link from "next/link";
+import { CityView } from "@/scene/city-view";
 
 export default function Home() {
   return (
-    <main className="flex min-h-dvh flex-col justify-end px-[clamp(20px,5vw,64px)] pt-8 pb-[clamp(28px,6vh,64px)] min-[900px]:justify-start min-[900px]:pt-[clamp(76px,15vh,150px)]">
-      <div className="grid max-w-[600px] justify-items-start gap-4">
-        <h1 className="font-display text-[clamp(40px,7.5vw,76px)] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance">
+    <main className="relative flex min-h-dvh flex-col justify-end pt-8 pb-[clamp(28px,6vh,64px)] min-[900px]:justify-start min-[900px]:pt-[clamp(76px,15vh,150px)] sideways:justify-center sideways:py-4">
+      <CityView level={0} bridgeUp tunnelSealed />
+      <div className="relative grid max-w-[640px] justify-items-start gap-4 px-[clamp(20px,5vw,64px)] min-[900px]:max-w-[600px] sideways:max-w-[46vw] sideways:gap-3 sideways:pr-3">
+        <h1 className="font-display text-[clamp(40px,7.5vw,76px)] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance sideways:text-[40px]">
           SSH City
         </h1>
-        <p className="max-w-[30em] text-[19px] leading-[1.4] font-semibold">
+        <p className="max-w-[30em] text-[19px] leading-[1.4] font-semibold sideways:text-base sideways:leading-[1.35]">
           Learn SSH by typing real commands and watching a town react. Cross a
           bridge, catch an impostor, make your first key.
         </p>

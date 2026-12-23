@@ -31,12 +31,12 @@ export function TaskPanel() {
         // The key makes every new task start at the top.
         <div
           key={brief.task}
-          className="grid max-h-[46vh] content-start gap-[5px] overflow-y-auto px-4 py-3 min-[561px]:gap-2 min-[561px]:px-[18px] min-[561px]:py-4 min-[900px]:max-h-[52vh] min-[900px]:px-6 min-[900px]:py-[22px]"
+          className="grid max-h-[46vh] content-start gap-[5px] overflow-y-auto px-4 py-3 min-[561px]:gap-2 min-[561px]:px-[18px] min-[561px]:py-4 min-[900px]:max-h-[52vh] min-[900px]:px-6 min-[900px]:py-[22px] sideways:max-h-none sideways:gap-[5px] sideways:px-4 sideways:py-2.5"
         >
-          <h2 className="font-display text-lg leading-[1.1] font-semibold text-balance min-[561px]:text-[21px] min-[900px]:text-[25px]">
+          <h2 className="font-display text-lg leading-[1.1] font-semibold text-balance min-[561px]:text-[21px] min-[900px]:text-[25px] sideways:text-lg">
             {brief.task}
           </h2>
-          <p className="max-w-[62ch] text-[15px] leading-[1.4] text-pretty min-[561px]:text-base min-[561px]:leading-[1.45]">
+          <p className="max-w-[62ch] text-[15px] leading-[1.4] text-pretty min-[561px]:text-base min-[561px]:leading-[1.45] sideways:text-[15px] sideways:leading-[1.4]">
             <RichText text={brief.why} />
           </p>
           <dl className="mt-0.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-0.5 text-[15px]">
