@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Figtree, JetBrains_Mono, Unbounded } from "next/font/google";
 import "./globals.css";
@@ -39,7 +40,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${unbounded.variable} ${figtree.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-sea font-sans text-ink">{children}</body>
+      <body className="bg-sea font-sans text-ink">
+        {children}
+        {/* Page views only. Never send an event about what a player types. */}
+        <Analytics />
+      </body>
     </html>
   );
 }
