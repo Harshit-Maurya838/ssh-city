@@ -1,12 +1,13 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { Canvas, invalidate, useFrame } from "@react-three/fiber";
+import { useEffect, useRef, useState } from "react";
 import type { OrthographicCamera } from "three";
 import type { LevelId } from "@/sim/types";
 import { Clouds, FarTowers, Sailboat } from "./background";
 import { Bridge, Ripples, Tunnel } from "./bridge";
 import { Player, Spy } from "./characters";
+import { createDriver, type Driver } from "./driver";
 import { frame } from "./frame";
 import { LaptopIsland, ServerIsland } from "./islands";
 import { LabelRig, Labels, type Says } from "./labels";
@@ -19,11 +20,33 @@ export type CityProps = {
   tunnelSealed?: boolean;
   /** Speech bubbles. Not shown on the home page. */
   says?: Says;
+  /** Gets the driver when the 3D view is ready, and null when it goes away. */
+  connect?: (driver: Driver | null) => void;
 };
 
 const SEA = [0xf4a08a, 0xf4a08a, 0x2f7f8f, 0x7cc3dc];
 const AIM_Y = 3.9;
 const TURN = 0.72;
+
+/** First in the Canvas, so everything else sees this frame's pose. */
+function DriverRig({
+  driver,
+  connect,
+}: {
+  driver: Driver;
+  connect: CityProps["connect"];
+}) {
+  useEffect(() => {
+    connect?.(driver);
+    return () => {
+      connect?.(null);
+      driver.stop();
+    };
+  }, [driver, connect]);
+
+  useFrame((_, delta) => driver.tick(delta));
+  return null;
+}
 
 function CameraRig({ intro }: { intro: boolean }) {
   useFrame(({ camera, size }) => {
@@ -81,9 +104,13 @@ export default function City({
   bridgeUp = false,
   tunnelSealed = false,
   says = {},
+  connect,
 }: CityProps) {
   const intro = level === 0;
   const labels = useRef<HTMLDivElement>(null);
+  const [driver] = useState(() =>
+    createDriver({ bridgeUp, tunnelSealed }, () => invalidate()),
+  );
 
   return (
     <>
@@ -97,6 +124,7 @@ export default function City({
         gl={{ powerPreference: "low-power" }}
         shadows="percentage"
       >
+        <DriverRig driver={driver} connect={connect} />
         <CameraRig intro={intro} />
         {!intro && <LabelRig layerRef={labels} says={says} />}
         <Light />
