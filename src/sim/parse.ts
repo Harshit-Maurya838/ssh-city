@@ -10,7 +10,7 @@ export type Target = {
   userGiven: boolean;
 };
 
-const REAL_TOOLS = ["ssh", "ssh-keygen", "ssh-copy-id", "scp", "sftp", "rsync"];
+export const REAL_TOOLS = ["ssh", "ssh-keygen", "ssh-copy-id", "scp", "sftp", "rsync"];
 
 // Option letters from the OpenSSH 10.6 usage messages.
 const OPTIONS = {
