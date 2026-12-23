@@ -11,6 +11,10 @@ const RESULTS: Partial<Record<LevelId, { title: string; text: string }>> = {
     title: "You logged in",
     text: "You typed one line and four things happened: your laptop found the server, checked its badge, sealed the tunnel and proved who you are.",
   },
+  2: {
+    title: "You caught the copycat",
+    text: "Most people meet that warning, get annoyed and make it disappear. You checked with a person first. Sometimes the cause is harmless, like a reinstalled server, but you only know once you ask.",
+  },
 };
 
 export function Result({ level }: { level: LevelId }) {

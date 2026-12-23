@@ -1,6 +1,6 @@
 import { runBuiltin } from "./builtins";
 import { levels } from "./levels";
-import type { Beat, GameState, LevelId, Turn } from "./types";
+import type { Action, Beat, GameState, LevelId, Turn } from "./types";
 
 function findLevel(id: LevelId) {
   const level = levels.find((item) => item.id === id);
@@ -27,4 +27,13 @@ export function play(state: GameState, input: string): Turn {
     ? { state, beats: helper }
     : findLevel(state.level).play(state, text);
   return { state: turn.state, beats: [...echo, ...turn.beats] };
+}
+
+/** Answers an in-game button. Nothing was typed, so nothing is echoed. */
+export function act(state: GameState, action: Action): Turn {
+  const turn =
+    state.outcome === "playing"
+      ? findLevel(state.level).act?.(state, action)
+      : undefined;
+  return turn ?? { state, beats: [] };
 }

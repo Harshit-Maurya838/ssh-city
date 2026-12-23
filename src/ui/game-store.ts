@@ -1,6 +1,7 @@
 import { create } from "zustand";
-import { play, start } from "@/sim/game";
+import { act, play, start } from "@/sim/game";
 import type {
+  Action,
   Beat,
   Brief,
   GameState,
@@ -31,6 +32,8 @@ type GameStore = {
   /** Opens or restarts a level and drops the beats still waiting. */
   open(level: LevelId): Promise<void>;
   send(input: string): Promise<void>;
+  /** For in-game buttons, such as "Ask the admin". */
+  act(action: Action): Promise<void>;
 };
 
 let driver: SceneDriver | null = null;
@@ -83,6 +86,14 @@ export const useGame = create<GameStore>()((set, get) => {
     set({ game: state, busy: false });
   }
 
+  async function answer(take: (game: GameState) => Turn) {
+    const { game, busy } = get();
+    if (!game || busy) return;
+    const turn = take(game);
+    set({ busy: true });
+    await playTurn(turn);
+  }
+
   return {
     game: null,
     lines: [],
@@ -102,12 +113,7 @@ export const useGame = create<GameStore>()((set, get) => {
       driver?.reset(turn.state.world);
       return playTurn(turn);
     },
-    async send(input) {
-      const { game, busy } = get();
-      if (!game || busy) return;
-      const turn = play(game, input);
-      set({ busy: true });
-      await playTurn(turn);
-    },
+    send: (input) => answer((game) => play(game, input)),
+    act: (action) => answer((game) => act(game, action)),
   };
 });

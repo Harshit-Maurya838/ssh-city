@@ -1,4 +1,4 @@
-import type { Brief, Chip } from "@/sim/types";
+import type { Action, Brief, Chip } from "@/sim/types";
 
 /** Adds a word to the typed text. An "@" never gets a space on either side. */
 export function addWord(value: string, { text, replace }: Chip) {
@@ -13,9 +13,10 @@ type Props = {
   value: string;
   disabled: boolean;
   onFill(value: string): void;
+  onAct(action: Action): void;
 };
 
-export function Chips({ brief, value, disabled, onFill }: Props) {
+export function Chips({ brief, value, disabled, onFill, onAct }: Props) {
   const { chips, answer } = brief;
   if (!chips.length && !answer) return null;
 
@@ -26,8 +27,14 @@ export function Chips({ brief, value, disabled, onFill }: Props) {
           key={chip.text}
           type="button"
           disabled={disabled}
-          onClick={() => onFill(addWord(value, chip))}
-          className="min-h-11 min-w-11 cursor-pointer rounded-[11px] bg-ink2 px-3 font-mono text-sm font-semibold text-white enabled:hover:bg-[#54305b] disabled:cursor-default disabled:opacity-45 min-[561px]:px-3.5 min-[561px]:text-[15px] sideways:px-3 sideways:text-sm"
+          onClick={() =>
+            chip.action ? onAct(chip.action) : onFill(addWord(value, chip))
+          }
+          className={`${
+            chip.action
+              ? "bg-sun font-bold text-ink enabled:hover:bg-[#ffdc66]"
+              : "bg-ink2 font-mono font-semibold text-white enabled:hover:bg-[#54305b]"
+          } min-h-11 min-w-11 cursor-pointer rounded-[11px] px-3 text-sm disabled:cursor-default disabled:opacity-45 min-[561px]:px-3.5 min-[561px]:text-[15px] sideways:px-3 sideways:text-sm`}
         >
           {chip.text}
         </button>
