@@ -18,10 +18,7 @@ import {
   TorusGeometry,
 } from "three";
 
-/** Centres of the two islands, and the height of the ground. */
-export const LAPTOP_X = -6.4;
-export const SERVER_X = 6.4;
-export const GROUND = 0.5;
+export { GROUND, LAPTOP_X, SERVER_X } from "./places";
 
 const lambert = (color: number) => new MeshLambertMaterial({ color });
 
@@ -32,12 +29,14 @@ export const materials = {
   rock: lambert(0xc9604f),
   rock2: lambert(0xb14c44),
   teal: lambert(0x17686f),
+  teal2: lambert(0x2c8d92),
   sun: lambert(0xffcf33),
   red: lambert(0xc81d3c),
   leaf: lambert(0x3f8a5c),
   skin: lambert(0xf2b28c),
 };
 export const ledMaterial = new MeshBasicMaterial({ color: 0xffcf33 });
+export const ledOffMaterial = new MeshBasicMaterial({ color: 0x7a4a2a });
 export const tunnelMaterial = new MeshLambertMaterial({
   color: 0x2c8d92,
   transparent: true,
@@ -45,11 +44,11 @@ export const tunnelMaterial = new MeshLambertMaterial({
   side: DoubleSide,
   depthWrite: false,
 });
-export const rippleMaterial = new MeshBasicMaterial({
-  color: 0xffffff,
-  transparent: true,
-  opacity: 0.2,
-});
+/** One for each phase, because they fade at different times. */
+export const rippleMaterials = [0, 1, 2].map(
+  () =>
+    new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2 }),
+);
 export const cloudMaterial = new MeshLambertMaterial({
   color: 0xffffff,
   emissive: 0xffffff,

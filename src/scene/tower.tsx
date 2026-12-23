@@ -1,5 +1,8 @@
-import { Suspense, use } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Suspense, use, useRef } from "react";
+import type { Mesh } from "three";
 import { Guard } from "./characters";
+import type { Pose } from "./driver";
 import {
   arch,
   Box,
@@ -7,6 +10,7 @@ import {
   dome,
   GROUND,
   ledMaterial,
+  ledOffMaterial,
   pictures,
   signPlane,
   Solid,
@@ -29,13 +33,20 @@ function DoorSign({ port }: { port: DoorProps["port"] }) {
   return <mesh geometry={signPlane} material={use(pictures)[port]} />;
 }
 
-function Door({ port, z, width, height }: DoorProps) {
+function Door({ port, z, width, height, pose }: DoorProps & { pose: Pose }) {
+  const leaf = useRef<Mesh>(null);
+
+  useFrame(() => {
+    if (port === 22 && leaf.current) leaf.current.position.y = -2.05 * pose.door;
+  });
+
   return (
     <group position={[FRONT, 0, z]}>
       <Solid geometry={arch(width + 0.24, height + 0.14, 0.05)} paint="teal" />
       <Solid geometry={arch(width, height, 0.07)} paint="ink" />
-      {/* The leaf is its own mesh, so a door can open. */}
+      {/* It opens by sinking into the ground. */}
       <Solid
+        ref={leaf}
         geometry={arch(width - 0.08, height - 0.05, 0.1)}
         paint={port === 22 ? "sun" : "rock"}
       />
@@ -48,9 +59,27 @@ function Door({ port, z, width, height }: DoorProps) {
   );
 }
 
-function Led({ position }: { position: [number, number, number] }) {
+function Led({
+  position,
+  index,
+  pose,
+}: {
+  position: [number, number, number];
+  index: number;
+  pose: Pose;
+}) {
+  const light = useRef<Mesh>(null);
+
+  useFrame(() => {
+    if (!light.current) return;
+    // Every light has its own start and speed, so they never blink together.
+    const wave = Math.sin(pose.time * (1 + ((index * 1.7) % 3)) + index * 2.4);
+    light.current.material = wave > -0.2 ? ledMaterial : ledOffMaterial;
+  });
+
   return (
     <mesh
+      ref={light}
       geometry={unitBox}
       material={ledMaterial}
       position={position}
@@ -60,11 +89,23 @@ function Led({ position }: { position: [number, number, number] }) {
 }
 
 /** One floor of the tower: a server rack with three units. */
-function Rack({ width, depth, y }: { width: number; depth: number; y: number }) {
+function Rack({
+  width,
+  depth,
+  y,
+  firstLed,
+  pose,
+}: {
+  width: number;
+  depth: number;
+  y: number;
+  firstLed: number;
+  pose: Pose;
+}) {
   return (
     <group position={[MIDDLE, y, 0]}>
       <Box size={[width, 1.6, depth]} at={[0, 0, 0]} paint="cream" />
-      {[0.17, 0.67, 1.17].map((unitY) => (
+      {[0.17, 0.67, 1.17].map((unitY, unit) => (
         <group key={unitY} position-y={unitY}>
           <Box
             size={[0.06, 0.27, depth * 0.8]}
@@ -76,26 +117,29 @@ function Rack({ width, depth, y }: { width: number; depth: number; y: number }) 
             at={[0, 0, depth / 2 + 0.01]}
             paint="ink"
           />
-          {[0, 0.24, 0.48].map((shift) => (
-            <group key={shift} position-y={0.135}>
-              <Led position={[-width / 2 - 0.05, 0, depth * 0.3 - shift]} />
-              <Led position={[-width * 0.3 + shift, 0, depth / 2 + 0.05]} />
-            </group>
-          ))}
+          {[0, 0.24, 0.48].map((shift, column) => {
+            const led = { index: firstLed + unit * 3 + column, pose };
+            return (
+              <group key={shift} position-y={0.135}>
+                <Led {...led} position={[-width / 2 - 0.05, 0, depth * 0.3 - shift]} />
+                <Led {...led} position={[-width * 0.3 + shift, 0, depth / 2 + 0.05]} />
+              </group>
+            );
+          })}
         </group>
       ))}
     </group>
   );
 }
 
-export function Tower() {
+export function Tower({ pose }: { pose: Pose }) {
   return (
     <group position-y={GROUND}>
       <Box size={[3.4, 2.7, 4.7]} at={[MIDDLE, 0, 0]} paint="cream" />
       <Box size={[3.7, 0.24, 5]} at={[MIDDLE, 2.7, 0]} paint="teal" />
-      <Rack width={2.8} depth={3.4} y={2.94} />
+      <Rack width={2.8} depth={3.4} y={2.94} firstLed={0} pose={pose} />
       <Box size={[3, 0.18, 3.6]} at={[MIDDLE, 4.54, 0]} paint="teal" />
-      <Rack width={2.1} depth={2.5} y={4.72} />
+      <Rack width={2.1} depth={2.5} y={4.72} firstLed={9} pose={pose} />
       <Box size={[2.3, 0.18, 2.7]} at={[MIDDLE, 6.32, 0]} paint="teal" />
       <Cylinder top={0.8} height={0.55} at={[MIDDLE, 6.5, 0]} paint="cream" />
       <group position={[MIDDLE, 7.05, 0]}>
@@ -104,7 +148,7 @@ export function Tower() {
         <Box size={[0.8, 0.42, 0.05]} at={[0.42, 1.45, 0]} paint="red" />
       </group>
       {DOORS.map((door) => (
-        <Door key={door.port} {...door} />
+        <Door key={door.port} {...door} pose={pose} />
       ))}
       <Guard />
     </group>

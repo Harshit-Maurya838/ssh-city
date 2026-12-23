@@ -1,8 +1,20 @@
 import { create } from "zustand";
 import { play, start } from "@/sim/game";
-import type { Beat, Brief, GameState, LevelId, SceneEvent, Turn } from "@/sim/types";
+import type {
+  Beat,
+  Brief,
+  GameState,
+  LevelId,
+  SceneEvent,
+  Turn,
+  World,
+} from "@/sim/types";
 
-type SceneDriver = (event: SceneEvent) => Promise<void>;
+export type SceneDriver = {
+  play(event: SceneEvent): Promise<void>;
+  /** Drops running animations and jumps to the pose of this world. */
+  reset(world: World): void;
+};
 
 /** `command` marks an echo typed at the shell prompt, not a yes/no answer. */
 type Line = Extract<Beat, { kind: "line" }> & { command?: boolean };
@@ -21,11 +33,14 @@ type GameStore = {
   send(input: string): Promise<void>;
 };
 
-let playScene: SceneDriver | null = null;
+let driver: SceneDriver | null = null;
 
 /** Connects the 3D city. Without a driver, scene beats finish at once. */
-export function setSceneDriver(driver: SceneDriver | null) {
-  playScene = driver;
+export function setSceneDriver(next: SceneDriver | null) {
+  driver = next;
+  // The city can load after the first commands, so show what is true by now.
+  const { game } = useGame.getState();
+  if (game) driver?.reset(game.world);
 }
 
 let run = 0;
@@ -57,7 +72,7 @@ export const useGame = create<GameStore>()((set, get) => {
         case "scene":
           if (beat.event.type === "enter-tower") set({ loggedIn: true });
           try {
-            await playScene?.(beat.event);
+            await driver?.play(beat.event);
           } catch (error) {
             // A broken animation must not lock the terminal.
             console.error(error);
@@ -84,6 +99,7 @@ export const useGame = create<GameStore>()((set, get) => {
         loggedIn: false,
         busy: true,
       });
+      driver?.reset(turn.state.world);
       return playTurn(turn);
     },
     async send(input) {

@@ -1,0 +1,201 @@
+import type { SceneEvent, World } from "@/sim/types";
+import { back, mix, smooth } from "./motion";
+import { AT_DOOR, INSIDE, PLAYER_HOME, TURN } from "./places";
+
+/** The part of the world that decides how the scene looks at the start. */
+type Start = Pick<World, "bridgeUp" | "tunnelSealed" | "knownHost">;
+type Tween = {
+  time: number;
+  duration: number;
+  apply: (progress: number) => void;
+  resolve: () => void;
+};
+export type Driver = ReturnType<typeof createDriver>;
+export type Pose = Driver["pose"];
+
+/** The longest step in seconds, so a slow frame doesn't skip an animation. */
+const MAX_STEP = 0.1;
+/** How long a speech bubble stays at least, in milliseconds. */
+const READING_TIME = 2000;
+
+let query: MediaQueryList | undefined;
+export const calmQuery = () =>
+  (query ??= window.matchMedia("(prefers-reduced-motion: reduce)"));
+
+/** Plays scene events by changing `pose`. The 3D parts read it in `useFrame`. */
+export function createDriver(
+  start: Start,
+  requestFrame: () => void,
+  isCalm = () => calmQuery().matches,
+) {
+  const tweens = new Set<Tween>();
+  const startingPose = ({ bridgeUp, tunnelSealed, knownHost }: Start) => ({
+    /** From 0 (lowered, open) to 1 (raised, sealed). */
+    bridge: bridgeUp ? 1 : 0,
+    rising: bridgeUp,
+    tunnel: tunnelSealed ? 1 : 0,
+    sealing: tunnelSealed,
+    badge: { from: "real" as "real" | "fake", size: 0, labelled: false },
+    /** The saved badge, from 0 (at the tower) to 1 (at the laptop). */
+    saved: knownHost === "real" ? 1 : (null as number | null),
+    says: { guard: null as string | null, spy: null as string | null },
+    player: { ...PLAYER_HOME, walking: false, visible: true },
+    /** Door 22, from 0 (closed) to 1 (open). */
+    door: 0,
+    /** Where the camera is turning to. */
+    turn: TURN.start,
+    /** Seconds of idle life. Always 0 with reduced motion. */
+    time: 0,
+  });
+  /** Always the same object, because the 3D parts hold on to it. */
+  const pose = startingPose(start);
+  let stopped = false;
+  /** Resolves when the last speech bubble has been up long enough. */
+  let reading = Promise.resolve();
+
+  function tween(duration: number, apply: Tween["apply"]) {
+    if (stopped || isCalm()) {
+      apply(1);
+      requestFrame();
+      return Promise.resolve();
+    }
+    return run(duration, apply);
+  }
+
+  function run(duration: number, apply: Tween["apply"]) {
+    return new Promise<void>((resolve) => {
+      tweens.add({ time: 0, duration, apply, resolve });
+      requestFrame();
+    });
+  }
+
+  function move(part: "bridge" | "tunnel" | "door", to: number, duration: number, ease = (t: number) => t) {
+    const from = pose[part];
+    return tween(duration, (progress) => {
+      pose[part] = mix(from, to, ease(progress));
+    });
+  }
+
+  async function walk(to: number, duration: number) {
+    const { player } = pose;
+    const { x, z } = player;
+    player.turn = Math.PI / 2;
+    player.walking = true;
+    await tween(duration, (progress) => {
+      player.x = mix(x, to, progress);
+      // First step into the middle of the bridge.
+      player.z = mix(z, 0, Math.min(1, progress * 4));
+    });
+    player.walking = false;
+  }
+
+  async function enterTower() {
+    await walk(AT_DOOR, (AT_DOOR - pose.player.x) * 230);
+    await move("door", 1, 600, smooth);
+    await walk(INSIDE, 500);
+    pose.player.visible = false;
+    await move("door", 0, 600, smooth);
+  }
+
+  async function say(who: "guard" | "spy", text: string | null) {
+    if (text === null) await reading;
+    // Reading takes time with reduced motion too, so this is not a tween.
+    else reading = stopped ? Promise.resolve() : run(READING_TIME, () => {});
+    pose.says[who] = text;
+    requestFrame();
+  }
+
+  return {
+    pose: pose as Readonly<typeof pose>,
+
+    /** Resolves when the animation ends. */
+    async play(event: SceneEvent): Promise<void> {
+      switch (event.type) {
+        case "bridge":
+          pose.rising = event.up;
+          return move("bridge", event.up ? 1 : 0, event.up ? 1100 : 700);
+        case "tunnel":
+          pose.sealing = event.sealed;
+          return move("tunnel", event.sealed ? 1 : 0, event.sealed ? 1000 : 400);
+        case "badge": {
+          const { badge } = pose;
+          badge.labelled = false;
+          badge.from = event.from;
+          badge.size = 0;
+          if (event.show) {
+            await tween(500, (progress) => {
+              badge.size = back(progress);
+            });
+            badge.labelled = true;
+          }
+          return requestFrame();
+        }
+        case "save-badge":
+          pose.badge.labelled = false;
+          // Only the real badge is a safe thing to keep, so only it flies.
+          if (pose.badge.from === "fake") return requestFrame();
+          return tween(1100, (progress) => {
+            pose.saved = smooth(progress);
+          });
+        case "say":
+          return say(event.who, event.text);
+        case "enter-tower":
+          return enterTower();
+        // For levels 2 and 3. Not animated yet, so the game goes straight on.
+        case "forget-badge":
+        case "reveal-impostor":
+        case "restore-tower":
+        case "make-keys":
+        case "send-padlock":
+        case "sign-note":
+          return;
+        default:
+          event satisfies never;
+      }
+    },
+
+    /**
+     * Jumps to the start of a new run. Old tweens never resolve, so an
+     * animation with several parts can't go on in the new run.
+     */
+    reset(world: Start) {
+      tweens.clear();
+      stopped = false;
+      reading = Promise.resolve();
+      // Boats and clouds don't belong to a run, so their time goes on.
+      Object.assign(pose, startingPose(world), { time: pose.time });
+      requestFrame();
+    },
+
+    turnTo(angle: number) {
+      pose.turn = Math.min(TURN.max, Math.max(TURN.min, angle));
+      requestFrame();
+    },
+
+    /** Call once per frame, with the seconds since the last one. */
+    tick(seconds: number) {
+      const step = Math.min(seconds, MAX_STEP) * 1000;
+      pose.time = isCalm() ? 0 : pose.time + step / 1000;
+      for (const item of tweens) {
+        item.time += step;
+        const progress = Math.min(1, item.time / item.duration);
+        item.apply(progress);
+        if (progress === 1) {
+          tweens.delete(item);
+          item.resolve();
+        }
+      }
+      if (tweens.size) requestFrame();
+    },
+
+    /** For when the 3D view goes away: ends everything, so no beat waits forever. */
+    stop() {
+      stopped = true;
+      for (const { apply, resolve } of tweens) {
+        apply(1);
+        resolve();
+      }
+      tweens.clear();
+    },
+  };
+}

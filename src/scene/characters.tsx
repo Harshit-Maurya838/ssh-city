@@ -1,5 +1,17 @@
-import type { ThreeElements } from "@react-three/fiber";
-import { Ball, Box, Cylinder, cylinder, dome, Solid, unitBox } from "./parts";
+import { type ThreeElements, useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import type { Group } from "three";
+import type { Pose } from "./driver";
+import {
+  Ball,
+  Box,
+  Cylinder,
+  cylinder,
+  dome,
+  GROUND,
+  Solid,
+  unitBox,
+} from "./parts";
 
 const EYES = [-0.12, 0.12];
 
@@ -45,6 +57,29 @@ export function Player(props: ThreeElements["group"]) {
   );
 }
 
+/** The player in a level, who can walk. */
+export function Walker({ pose }: { pose: Pose }) {
+  const place = useRef<Group>(null);
+  const body = useRef<Group>(null);
+
+  useFrame(() => {
+    if (!place.current || !body.current) return;
+    const { x, z, turn, walking, visible } = pose.player;
+    place.current.visible = visible;
+    place.current.position.set(x, GROUND, z);
+    place.current.rotation.y = turn;
+    const step = walking ? Math.sin(x * 3.4) : 0;
+    body.current.position.y = Math.abs(step) * 0.22;
+    body.current.rotation.z = step * 0.07;
+  });
+
+  return (
+    <group ref={place}>
+      <Player ref={body} />
+    </group>
+  );
+}
+
 /** The guard is sshd. */
 export function Guard() {
   return (
@@ -86,9 +121,17 @@ export function Guard() {
 }
 
 /** The eavesdropper, in a red boat. */
-export function Spy() {
+export function Spy({ pose }: { pose: Pose }) {
+  const boat = useRef<Group>(null);
+
+  useFrame(() => {
+    if (!boat.current) return;
+    boat.current.position.y = Math.sin(pose.time * 1.3) * 0.06;
+    boat.current.rotation.z = Math.sin(pose.time * 1.1) * 0.03;
+  });
+
   return (
-    <group position={[0.2, 0, 5.4]}>
+    <group ref={boat} position-x={0.2} position-z={5.4}>
       <Solid
         geometry={cylinder(0.75, 0.45, 0.55, 4)}
         paint="red"

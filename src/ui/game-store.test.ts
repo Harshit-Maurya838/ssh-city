@@ -10,11 +10,14 @@ const texts = () => store().lines.map((line) => line.text);
 /** Holds every scene event until the test finishes it. */
 function fakeDriver() {
   const waiting: { event: SceneEvent; finish: () => void }[] = [];
-  setSceneDriver(
-    (event) => new Promise((finish) => waiting.push({ event, finish })),
-  );
+  const reset = vi.fn();
+  setSceneDriver({
+    play: (event) => new Promise((finish) => waiting.push({ event, finish })),
+    reset,
+  });
   return {
     waiting,
+    reset,
     async finishNext() {
       waiting.shift()!.finish();
       await new Promise((resolve) => setTimeout(resolve));
@@ -87,9 +90,25 @@ test("a restart cancels the beats still waiting", async () => {
   expect(store()).toMatchObject({ busy: false, game: { step: "check-badge" } });
 });
 
+test("the city gets the current world when it connects and on every restart", async () => {
+  await store().send(LINE);
+  const { reset } = fakeDriver();
+  expect(reset).toHaveBeenLastCalledWith(
+    expect.objectContaining({ bridgeUp: true }),
+  );
+  await store().open(1);
+  expect(reset).toHaveBeenCalledTimes(2);
+  expect(reset).toHaveBeenLastCalledWith(
+    expect.objectContaining({ bridgeUp: false }),
+  );
+});
+
 test("a scene that fails does not lock the terminal", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  setSceneDriver(() => Promise.reject(new Error("no WebGL")));
+  setSceneDriver({
+    play: () => Promise.reject(new Error("no WebGL")),
+    reset: () => {},
+  });
   await store().send(LINE);
   expect(store()).toMatchObject({ busy: false, game: { mode: "yesno" } });
   expect(log).toHaveBeenCalled();
