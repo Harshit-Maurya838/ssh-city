@@ -1,6 +1,7 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
+import { useRef } from "react";
 import type { OrthographicCamera } from "three";
 import type { LevelId } from "@/sim/types";
 import { Clouds, FarTowers, Sailboat } from "./background";
@@ -8,6 +9,7 @@ import { Bridge, Ripples, Tunnel } from "./bridge";
 import { Player, Spy } from "./characters";
 import { frame } from "./frame";
 import { LaptopIsland, ServerIsland } from "./islands";
+import { LabelRig, Labels, type Says } from "./labels";
 import { GROUND, LAPTOP_X, SERVER_X } from "./parts";
 
 export type CityProps = {
@@ -15,6 +17,8 @@ export type CityProps = {
   level: 0 | LevelId;
   bridgeUp?: boolean;
   tunnelSealed?: boolean;
+  /** Speech bubbles. Not shown on the home page. */
+  says?: Says;
 };
 
 const SEA = [0xf4a08a, 0xf4a08a, 0x2f7f8f, 0x7cc3dc];
@@ -27,6 +31,8 @@ function CameraRig({ intro }: { intro: boolean }) {
     camera.position.set(-Math.sin(TURN) * 20, AIM_Y + 13.2, Math.cos(TURN) * 20);
     camera.lookAt(0, AIM_Y, 0);
     (camera as OrthographicCamera).updateProjectionMatrix();
+    // The labels need the new camera before the renderer updates it.
+    camera.updateMatrixWorld();
   });
   return null;
 }
@@ -74,38 +80,44 @@ export default function City({
   level,
   bridgeUp = false,
   tunnelSealed = false,
+  says = {},
 }: CityProps) {
   const intro = level === 0;
+  const labels = useRef<HTMLDivElement>(null);
 
   return (
-    <Canvas
-      orthographic
-      // `manual` stops the Canvas from resetting the edges CameraRig sets.
-      camera={{ manual: true, near: -60, far: 120 }}
-      dpr={[1, 2]}
-      flat
-      frameloop="demand"
-      gl={{ powerPreference: "low-power" }}
-      shadows="percentage"
-    >
-      <CameraRig intro={intro} />
-      <Light />
-      <Sea color={SEA[level]} />
-      <Ripples x={LAPTOP_X} size={5.5} />
-      <Ripples x={SERVER_X} size={6.2} />
-      <LaptopIsland />
-      <ServerIsland />
-      <Bridge up={bridgeUp} />
-      <Tunnel sealed={tunnelSealed} />
-      {intro ? (
-        <Player position={[-1.2, GROUND, 0]} rotation-y={Math.PI / 2} />
-      ) : (
-        <Player position={[LAPTOP_X + 1.75, GROUND, 0.4]} rotation-y={-0.5} />
-      )}
-      <Spy />
-      <Sailboat />
-      <Clouds intro={intro} />
-      <FarTowers sea={SEA[level]} intro={intro} />
-    </Canvas>
+    <>
+      <Canvas
+        orthographic
+        // `manual` stops the Canvas from resetting the edges CameraRig sets.
+        camera={{ manual: true, near: -60, far: 120 }}
+        dpr={[1, 2]}
+        flat
+        frameloop="demand"
+        gl={{ powerPreference: "low-power" }}
+        shadows="percentage"
+      >
+        <CameraRig intro={intro} />
+        {!intro && <LabelRig layerRef={labels} says={says} />}
+        <Light />
+        <Sea color={SEA[level]} />
+        <Ripples x={LAPTOP_X} size={5.5} />
+        <Ripples x={SERVER_X} size={6.2} />
+        <LaptopIsland />
+        <ServerIsland />
+        <Bridge up={bridgeUp} />
+        <Tunnel sealed={tunnelSealed} />
+        {intro ? (
+          <Player position={[-1.2, GROUND, 0]} rotation-y={Math.PI / 2} />
+        ) : (
+          <Player position={[LAPTOP_X + 1.75, GROUND, 0.4]} rotation-y={-0.5} />
+        )}
+        <Spy />
+        <Sailboat />
+        <Clouds intro={intro} />
+        <FarTowers sea={SEA[level]} intro={intro} />
+      </Canvas>
+      {!intro && <Labels layerRef={labels} says={says} />}
+    </>
   );
 }

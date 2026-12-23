@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { CityView } from "@/scene/city-view";
 
 export default function Home() {
   return (
-    <main className="flex min-h-dvh flex-col justify-end px-[clamp(20px,5vw,64px)] pt-8 pb-[clamp(28px,6vh,64px)] min-[900px]:justify-start min-[900px]:pt-[clamp(76px,15vh,150px)]">
-      <div className="grid max-w-[600px] justify-items-start gap-4">
+    <main className="relative flex min-h-dvh flex-col justify-end pt-8 pb-[clamp(28px,6vh,64px)] min-[900px]:justify-start min-[900px]:pt-[clamp(76px,15vh,150px)]">
+      <CityView level={0} bridgeUp tunnelSealed />
+      <div className="relative grid max-w-[640px] justify-items-start gap-4 px-[clamp(20px,5vw,64px)] min-[900px]:max-w-[600px]">
         <h1 className="font-display text-[clamp(40px,7.5vw,76px)] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance">
           SSH City
         </h1>
