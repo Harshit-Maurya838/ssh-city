@@ -17,6 +17,7 @@ import { Player, Spy, Walker } from "./characters";
 import { calmQuery, createDriver, type Driver, type Pose } from "./driver";
 import { frame } from "./frame";
 import { LaptopIsland, ServerIsland } from "./islands";
+import { KeyPair } from "./keys";
 import { LabelRig, Labels } from "./labels";
 import { GROUND, LAPTOP_X, SERVER_X } from "./parts";
 import { TURN } from "./places";
@@ -145,7 +146,14 @@ export default function City({
   const labels = useRef<HTMLDivElement>(null);
   const [driver] = useState(() =>
     createDriver(
-      { bridgeUp, tunnelSealed, knownHost: "none", impostor: false },
+      {
+        bridgeUp,
+        tunnelSealed,
+        knownHost: "none",
+        impostor: false,
+        hasKeyPair: false,
+        padlockOnTower: false,
+      },
       () => invalidate(),
     ),
   );
@@ -182,13 +190,18 @@ export default function City({
         ) : (
           <Walker pose={driver.pose} />
         )}
-        <Badges pose={driver.pose} />
+        {/* In level 3 the key pair takes the place of the saved badge. */}
+        {level === 3 ? (
+          <KeyPair pose={driver.pose} />
+        ) : (
+          <Badges pose={driver.pose} />
+        )}
         <Spy pose={driver.pose} />
         <Sailboat pose={driver.pose} />
         <Clouds intro={intro} pose={driver.pose} />
         <FarTowers intro={intro} />
       </Canvas>
-      {!intro && <Labels layerRef={labels} />}
+      {!intro && <Labels layerRef={labels} withKeys={level === 3} />}
     </>
   );
 }

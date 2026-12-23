@@ -1,4 +1,14 @@
-import { SAVED_BADGE, TOWER_BADGE } from "./places";
+import {
+  KEY,
+  NOTE,
+  NOTE_AT_DOOR,
+  PADLOCK,
+  PADLOCK_AT_DOOR,
+  SAVED_BADGE,
+  TOWER_BADGE,
+} from "./places";
+
+type Point = { x: number; y: number; z: number };
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -35,10 +45,21 @@ export function ringSize(index: number, sealed: number, sealing: boolean) {
   return sealing ? back(clamp(sealed * 1.8 - index * 0.1)) : sealed;
 }
 
-/** The saved badge flies in a curve from the tower (0) to the laptop (1). */
-export const savedBadgeAt = (flight: number) => ({
-  x: mix(TOWER_BADGE.x, SAVED_BADGE.x, flight),
-  y:
-    mix(TOWER_BADGE.y, SAVED_BADGE.y, flight) + Math.sin(flight * Math.PI) * 1.6,
-  z: mix(TOWER_BADGE.z, SAVED_BADGE.z, flight),
+/** A point on the way between two places. `rise` is the height of the curve. */
+const fly = (from: Point, to: Point, flight: number, rise = 0) => ({
+  x: mix(from.x, to.x, flight),
+  y: mix(from.y, to.y, flight) + Math.sin(flight * Math.PI) * rise,
+  z: mix(from.z, to.z, flight),
 });
+
+/** The saved badge flies from the tower (0) to the laptop (1). */
+export const savedBadgeAt = (flight: number) =>
+  fly(TOWER_BADGE, SAVED_BADGE, flight, 1.6);
+
+/** The padlock and the note fly from the laptop (0) to the door (1). */
+export const padlockAt = (flight: number) =>
+  fly(PADLOCK, PADLOCK_AT_DOOR, flight, 1.2);
+export const noteAt = (flight: number) => fly(NOTE, NOTE_AT_DOOR, flight);
+
+/** The key only ever moves up and down. */
+export const keyAt = (dip: number) => ({ ...KEY, y: mix(KEY.y, 3.7, dip) });

@@ -2,8 +2,6 @@ import type { SceneEvent, World } from "@/sim/types";
 import { back, mix, settle, smooth } from "./motion";
 import { AT_DOOR, INSIDE, PLAYER_HOME, TURN } from "./places";
 
-/** The part of the world that decides how the scene looks at the start. */
-type Start = Pick<World, "bridgeUp" | "tunnelSealed" | "knownHost" | "impostor">;
 type Tween = {
   time: number;
   duration: number;
@@ -17,6 +15,8 @@ export type Pose = Driver["pose"];
 const MAX_STEP = 0.1;
 /** How long a speech bubble or the caught impostor stays, in milliseconds. */
 const READING_TIME = 2000;
+/** How long the note rests before the next thing happens to it. */
+const NOTE_TIME = 700;
 
 let query: MediaQueryList | undefined;
 export const calmQuery = () =>
@@ -24,7 +24,7 @@ export const calmQuery = () =>
 
 /** Plays scene events by changing `pose`. The 3D parts read it in `useFrame`. */
 export function createDriver(
-  start: Start,
+  start: World,
   requestFrame: () => void,
   isCalm = () => calmQuery().matches,
 ) {
@@ -34,7 +34,9 @@ export function createDriver(
     tunnelSealed,
     knownHost,
     impostor,
-  }: Start) => ({
+    hasKeyPair,
+    padlockOnTower,
+  }: World) => ({
     /** From 0 (lowered, open) to 1 (raised, sealed). */
     bridge: bridgeUp ? 1 : 0,
     rising: bridgeUp,
@@ -52,6 +54,16 @@ export function createDriver(
     lean: 0,
     /** From 0 (the tower stands) to 1 (it is under the sea). */
     sunk: 0,
+    keySize: hasKeyPair ? 1 : 0,
+    /** How far the key bends down to sign. It never moves sideways. */
+    keyDip: 0,
+    padlockSize: hasKeyPair ? 1 : 0,
+    /** The padlock, from 0 (at the laptop) to 1 (by the tower's door). */
+    padlock: padlockOnTower ? 1 : 0,
+    /** The padlock's bow, from 0 (locked) to 1 (open). */
+    shackle: 0,
+    /** The note a login signs. `flight` goes from the laptop (0) to the door (1). */
+    note: { size: 0, signed: false, flight: 0 },
     says: { guard: null as string | null, spy: null as string | null },
     player: { ...PLAYER_HOME, walking: false, visible: true },
     /** Door 22, from 0 (closed) to 1 (open). */
@@ -83,7 +95,19 @@ export function createDriver(
     });
   }
 
-  function move(part: "bridge" | "tunnel" | "door" | "sunk" | "lean" | "savedSize", to: number, duration: number, ease = (t: number) => t) {
+  type Part =
+    | "bridge"
+    | "tunnel"
+    | "door"
+    | "sunk"
+    | "lean"
+    | "savedSize"
+    | "keySize"
+    | "padlockSize"
+    | "padlock"
+    | "shackle";
+
+  function move(part: Part, to: number, duration: number, ease = (t: number) => t) {
     const from = pose[part];
     return tween(duration, (progress) => {
       pose[part] = mix(from, to, ease(progress));
@@ -140,8 +164,38 @@ export function createDriver(
     requestFrame();
   }
 
+  async function makeKeys() {
+    await move("keySize", 1, 500, back);
+    await move("padlockSize", 1, 500, back);
+  }
+
+  /** Only the note crosses. The key bends down to it and stays at the laptop. */
+  async function signNote() {
+    const { note } = pose;
+    note.size = 1;
+    requestFrame();
+    await hold(NOTE_TIME);
+    await tween(450, (progress) => {
+      pose.keyDip = Math.sin(progress * Math.PI);
+    });
+    note.signed = true;
+    requestFrame();
+    await hold(NOTE_TIME);
+    await tween(1700, (progress) => {
+      note.flight = smooth(progress);
+    });
+    await hold(NOTE_TIME);
+    await Promise.all([
+      tween(400, (progress) => {
+        note.size = 1 - progress;
+      }),
+      move("shackle", 1, 400),
+    ]);
+  }
+
   /** Reading takes time with reduced motion too, so this is not a tween. */
-  const hold = () => (stopped ? Promise.resolve() : run(READING_TIME, () => {}));
+  const hold = (duration = READING_TIME) =>
+    stopped ? Promise.resolve() : run(duration, () => {});
 
   async function say(who: "guard" | "spy", text: string | null) {
     if (text === null) await reading;
@@ -192,11 +246,12 @@ export function createDriver(
           return revealImpostor();
         case "restore-tower":
           return restoreTower();
-        // For level 3. Not animated yet, so the game goes straight on.
         case "make-keys":
+          return makeKeys();
         case "send-padlock":
+          return move("padlock", 1, 1700, smooth);
         case "sign-note":
-          return;
+          return signNote();
         default:
           event satisfies never;
       }
@@ -206,7 +261,7 @@ export function createDriver(
      * Jumps to the start of a new run. Old tweens never resolve, so an
      * animation with several parts can't go on in the new run.
      */
-    reset(world: Start) {
+    reset(world: World) {
       tweens.clear();
       stopped = false;
       reading = Promise.resolve();
