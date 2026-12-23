@@ -53,11 +53,11 @@ test("a reset drops running tweens and takes the new starting pose", async () =>
   driver.reset(LOWERED);
   for (let frame = 0; frame < 20; frame++) driver.tick(0.1);
   await settle();
-  expect(driver.pose).toEqual({ bridge: 0, tunnel: 0 });
+  expect(driver.pose).toMatchObject({ bridge: 0, tunnel: 0 });
   expect(done).not.toHaveBeenCalled();
 
   driver.reset(RAISED);
-  expect(driver.pose).toEqual({ bridge: 1, tunnel: 0 });
+  expect(driver.pose).toMatchObject({ bridge: 1, tunnel: 0 });
 });
 
 test("with reduced motion an animation jumps to its end", async () => {

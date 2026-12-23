@@ -1,3 +1,8 @@
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import type { Group, Mesh } from "three";
+import type { Pose } from "./driver";
+import { ringSize, SLABS, slabHeight } from "./motion";
 import {
   Box,
   GROUND,
@@ -11,23 +16,31 @@ import {
   tunnelShell,
 } from "./parts";
 
-const COUNT = 8;
 const START = LAPTOP_X + 2.62;
 const END = SERVER_X - 2.98;
-const STEP = (END - START) / COUNT;
+const STEP = (END - START) / SLABS;
 const LENGTH = END - START;
-/** Low enough for the sea to hide the railings too. */
-const LOWERED = -2.2;
 
-const slabs = Array.from({ length: COUNT }, (_, index) => index);
-const rings = Array.from({ length: COUNT + 1 }, (_, index) => index);
+const slabs = Array.from({ length: SLABS }, (_, index) => index);
+const rings = Array.from({ length: SLABS + 1 }, (_, index) => index);
 
 /** The bridge is the connection. */
-export function Bridge({ up }: { up: boolean }) {
+export function Bridge({ pose }: { pose: Pose }) {
+  const groups = useRef<(Group | null)[]>([]);
+
+  useFrame(() => {
+    groups.current.forEach((group, index) => {
+      if (group) group.position.y = slabHeight(index, pose.bridge, pose.rising);
+    });
+  });
+
   return slabs.map((index) => (
     <group
       key={index}
-      position={[START + STEP * (index + 0.5), up ? 0 : LOWERED, 0]}
+      ref={(group) => {
+        groups.current[index] = group;
+      }}
+      position-x={START + STEP * (index + 0.5)}
     >
       <Box
         size={[STEP - 0.06, 0.26, 1.9]}
@@ -50,24 +63,45 @@ export function Bridge({ up }: { up: boolean }) {
 }
 
 /** The tunnel is encryption. */
-export function Tunnel({ sealed }: { sealed: boolean }) {
+export function Tunnel({ pose }: { pose: Pose }) {
+  const tunnel = useRef<Group>(null);
+  const glass = useRef<Mesh<typeof tunnelShell, typeof tunnelMaterial>>(null);
+  const arches = useRef<(Mesh | null)[]>([]);
+
+  useFrame(() => {
+    if (tunnel.current) tunnel.current.visible = pose.tunnel > 0;
+    if (glass.current) glass.current.material.opacity = 0.3 * pose.tunnel;
+    arches.current.forEach((arch, index) => {
+      // A size of exactly 0 can't be turned into a valid matrix.
+      arch?.scale.setScalar(
+        Math.max(0.001, ringSize(index, pose.tunnel, pose.sealing)),
+      );
+    });
+  });
+
   return (
-    <group position={[(START + END) / 2, GROUND, 0]} scale-y={1.75}>
+    <group
+      ref={tunnel}
+      position={[(START + END) / 2, GROUND, 0]}
+      scale-y={1.75}
+    >
       <mesh
+        ref={glass}
         geometry={tunnelShell}
         material={tunnelMaterial}
         rotation-z={Math.PI / 2}
         scale-y={LENGTH}
-        visible={sealed}
       />
       {rings.map((index) => (
         <Solid
           key={index}
+          ref={(arch) => {
+            arches.current[index] = arch;
+          }}
           geometry={ringArch}
           paint="teal"
           position-x={STEP * index - LENGTH / 2}
           rotation-y={Math.PI / 2}
-          visible={sealed}
         />
       ))}
     </group>

@@ -9,6 +9,7 @@ type Tween = {
   resolve: () => void;
 };
 export type Driver = ReturnType<typeof createDriver>;
+export type Pose = Driver["pose"];
 
 /** The longest step in seconds, so a slow frame doesn't skip an animation. */
 const MAX_STEP = 0.1;
@@ -23,11 +24,13 @@ export function createDriver(
   isCalm = prefersCalm,
 ) {
   const tweens = new Set<Tween>();
-  /** From 0 (lowered, open) to 1 (raised, sealed). */
-  const pose = { bridge: 0, tunnel: 0 };
+  /** The numbers go from 0 (lowered, open) to 1 (raised, sealed). */
+  const pose = { bridge: 0, rising: false, tunnel: 0, sealing: false };
   let stopped = false;
 
   function setPose({ bridgeUp, tunnelSealed }: Start) {
+    pose.rising = bridgeUp;
+    pose.sealing = tunnelSealed;
     pose.bridge = bridgeUp ? 1 : 0;
     pose.tunnel = tunnelSealed ? 1 : 0;
   }
@@ -45,7 +48,7 @@ export function createDriver(
     });
   }
 
-  function move(part: keyof typeof pose, to: number, duration: number) {
+  function move(part: "bridge" | "tunnel", to: number, duration: number) {
     const from = pose[part];
     return tween(duration, (progress) => {
       pose[part] = from + (to - from) * progress;
@@ -59,8 +62,10 @@ export function createDriver(
     async play(event: SceneEvent): Promise<void> {
       switch (event.type) {
         case "bridge":
+          pose.rising = event.up;
           return move("bridge", event.up ? 1 : 0, event.up ? 1100 : 700);
         case "tunnel":
+          pose.sealing = event.sealed;
           return move("tunnel", event.sealed ? 1 : 0, event.sealed ? 1000 : 400);
         // Not animated yet, so the game goes straight on.
         case "badge":

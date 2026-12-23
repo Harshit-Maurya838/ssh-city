@@ -16,6 +16,7 @@ import { GROUND, LAPTOP_X, SERVER_X } from "./parts";
 export type CityProps = {
   /** Level 0 is the home page. */
   level: 0 | LevelId;
+  /** The bridge and tunnel before a game takes over. Later changes are ignored. */
   bridgeUp?: boolean;
   tunnelSealed?: boolean;
   /** Speech bubbles. Not shown on the home page. */
@@ -133,8 +134,8 @@ export default function City({
         <Ripples x={SERVER_X} size={6.2} />
         <LaptopIsland />
         <ServerIsland />
-        <Bridge up={bridgeUp} />
-        <Tunnel sealed={tunnelSealed} />
+        <Bridge pose={driver.pose} />
+        <Tunnel pose={driver.pose} />
         {intro ? (
           <Player position={[-1.2, GROUND, 0]} rotation-y={Math.PI / 2} />
         ) : (
