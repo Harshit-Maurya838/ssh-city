@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { LevelId } from "@/sim/types";
 import { useGame } from "./game-store";
+import { TaskPanel } from "./task-panel";
 import { Terminal } from "./terminal";
 
 export function PlayScreen({ level, name }: { level: LevelId; name: string }) {
@@ -17,10 +18,12 @@ export function PlayScreen({ level, name }: { level: LevelId; name: string }) {
           {name}
         </h1>
       </main>
+      {/* On short screens the task gives way, so output and Run stay visible. */}
       <section
         aria-label="Task and terminal"
-        className="grid grid-rows-[minmax(0,1fr)] overflow-hidden bg-ink"
+        className="grid grid-rows-[minmax(0,auto)_minmax(min-content,1fr)] overflow-hidden bg-ink"
       >
+        <TaskPanel />
         <Terminal />
       </section>
     </div>

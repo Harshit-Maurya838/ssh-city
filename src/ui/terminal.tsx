@@ -10,6 +10,7 @@ import {
   type SubmitEvent,
 } from "react";
 import { LAPTOP_USER, USER } from "@/sim/facts";
+import { Chips } from "./chips";
 import { useGame } from "./game-store";
 
 const LAPTOP_PROMPT = `${LAPTOP_USER}@laptop:~$`;
@@ -33,7 +34,7 @@ const isTouch = () => matchMedia("(pointer: coarse)").matches;
 const noSubscription = () => () => {};
 
 export function Terminal() {
-  const { game, lines, busy, loggedIn } = useGame();
+  const { game, lines, brief, busy, loggedIn } = useGame();
   const mode = game?.mode ?? "command";
   const ready = !busy && game?.outcome === "playing";
   const touch = useSyncExternalStore(noSubscription, isTouch, () => false);
@@ -102,14 +103,14 @@ export function Terminal() {
   return (
     <div
       onClick={focusFromClick}
-      className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] bg-ink text-[#ffe9d2]"
+      className="grid grid-rows-[minmax(60px,1fr)_auto_auto] bg-ink text-[#ffe9d2]"
     >
       <div
         ref={log}
         role="log"
         aria-label="Terminal output"
         tabIndex={0}
-        className="overflow-y-auto overscroll-contain px-4 pt-2.5 pb-1 font-mono text-[13px] leading-[1.55] wrap-anywhere whitespace-pre-wrap min-[561px]:px-[18px] min-[561px]:pt-3.5 min-[561px]:pb-1.5 min-[561px]:text-sm min-[561px]:leading-[1.55] min-[900px]:px-6 min-[900px]:pt-[18px]"
+        className="overflow-y-auto overscroll-contain contain-size px-4 pt-2.5 pb-1 font-mono text-[13px] leading-[1.55] wrap-anywhere whitespace-pre-wrap min-[561px]:px-[18px] min-[561px]:pt-3.5 min-[561px]:pb-1.5 min-[561px]:text-sm min-[561px]:leading-[1.55] min-[900px]:px-6 min-[900px]:pt-[18px]"
       >
         {lines.map((line, index) => (
           <div key={index} className={line.tone && TONES[line.tone]}>
@@ -122,6 +123,18 @@ export function Terminal() {
           </div>
         ))}
       </div>
+
+      {brief && (
+        <Chips
+          brief={brief}
+          value={value}
+          disabled={!ready}
+          onFill={(text) => {
+            setValue(text);
+            focusInput();
+          }}
+        />
+      )}
 
       <form
         onSubmit={submit}
