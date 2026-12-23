@@ -106,6 +106,7 @@ test("level 4: swap the ports, then read the archive", async ({ page }) => {
     send(page, `ssh -L ${ports} ${USER}@${HOST}`, ["ssh", "-L", ports, USER, "@", HOST]);
 
   await tunnel(`80:${ARCHIVE}:8080`);
+  await expect(terminal).toContainText("bind [127.0.0.1]:80: Permission denied");
   await expect(terminal).toContainText("cannot listen to port: 80");
   await expect(page.getByText("The ports are swapped.")).toBeVisible();
 

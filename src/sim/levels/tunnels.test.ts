@@ -153,6 +153,7 @@ test.each([
     "bridge true",
     "tunnel true",
     "Authenticated using your key. No password needed.",
+    `bind [127.0.0.1]:${door}: Permission denied`,
     `channel_setup_fwd_listener_tcpip: cannot listen to port: ${door}`,
     "Could not request local forwarding.",
     `Welcome to ${HOST}!`,

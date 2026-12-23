@@ -93,6 +93,7 @@ function connect(state: GameState, input: string): Turn {
       state: closed.state,
       beats: [
         ...logIn,
+        line(`bind [127.0.0.1]:${door}: Permission denied`, "bad"),
         line(
           `channel_setup_fwd_listener_tcpip: cannot listen to port: ${door}`,
           "bad",
