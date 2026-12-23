@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { HOST, PASSWORD } from "@/sim/facts";
 import type { LevelId, SceneEvent } from "@/sim/types";
 import { setSceneDriver, useGame } from "./game-store";
+import { useProgress } from "./progress";
 
 const LINE = `ssh asha@${HOST}`;
 const store = useGame.getState;
@@ -30,12 +31,14 @@ beforeEach(async () => {
   await store().open(1);
 });
 
-test("without a driver the level can be won", async () => {
+test("without a driver the level can be won, and it counts as finished", async () => {
   await store().send(LINE);
   await store().send("yes");
+  expect(useProgress.getState().done).toEqual([]);
   await store().send(PASSWORD);
   expect(store()).toMatchObject({ busy: false, game: { outcome: "won" } });
   expect(store().brief?.task).toBe("You’re in");
+  expect(useProgress.getState().done).toEqual([1]);
 });
 
 test("beats play in order and each scene is awaited", async () => {

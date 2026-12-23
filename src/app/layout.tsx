@@ -21,9 +21,16 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SSH City",
+  metadataBase: new URL("https://ssh.site"),
+  title: {
+    default: "SSH City: learn SSH in a 3D browser game",
+    template: "%s | SSH City",
+  },
   description:
     "Learn SSH by typing real commands and watching a town react. Cross a bridge, catch an impostor, make your first key.",
+  // The title and description of each page are copied in here by Next.js.
+  openGraph: { siteName: "SSH City", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
