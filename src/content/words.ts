@@ -1,4 +1,4 @@
-import { HOST, LAPTOP_USER, REAL_FINGERPRINT, USER } from "../sim/facts";
+import { ARCHIVE, HOST, LAPTOP_USER, REAL_FINGERPRINT, USER } from "../sim/facts";
 import type { LevelId } from "../sim/types";
 
 export type Word = {
@@ -191,5 +191,38 @@ export const words: Word[] = [
       text: "This adds or changes the passphrase of a key you already have. You type the passphrase on your laptop, and it is never sent to the server.",
     },
     related: ["private-key"],
+  },
+  {
+    slug: "local-port-forwarding",
+    term: "Local port forwarding",
+    meaning: "A door on your laptop that leads through SSH to a place the server can reach.",
+    level: 4,
+    example: {
+      code: `ssh -L 8080:${ARCHIVE}:80 ${USER}@${HOST}`,
+      text: "8080 is the door on your laptop. The server looks up archive.internal and connects to its door 80. This works only while the SSH session is open.",
+    },
+    related: ["localhost", "internal-host", "encryption"],
+  },
+  {
+    slug: "localhost",
+    term: "localhost",
+    meaning: "The name a computer uses for itself.",
+    level: 4,
+    example: {
+      code: "curl http://localhost:8080",
+      text: "On your laptop, localhost is the laptop. In the middle of -L 8080:localhost:80, it means the server, because the server looks it up.",
+    },
+    related: ["local-port-forwarding", "internal-host"],
+  },
+  {
+    slug: "internal-host",
+    term: "Internal host",
+    meaning: "A computer you can reach only from inside its own network.",
+    level: 4,
+    example: {
+      code: ARCHIVE,
+      text: "Your laptop can’t find this name, but the tower can. Companies often keep databases and admin pages on computers like this.",
+    },
+    related: ["local-port-forwarding", "server"],
   },
 ];

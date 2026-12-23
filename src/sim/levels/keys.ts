@@ -191,6 +191,7 @@ export const keys: Level = {
         tunnelSealed: false,
         hasKeyPair: false,
         padlockOnTower: false,
+        forward: null,
       },
       outcome: "playing",
     },

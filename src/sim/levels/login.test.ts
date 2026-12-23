@@ -159,6 +159,7 @@ const wonWorld = {
   tunnelSealed: true,
   hasKeyPair: false,
   padlockOnTower: false,
+  forward: null,
 };
 
 test("a perfect run wins in three lines without an error", () => {

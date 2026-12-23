@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { OrthographicCamera } from "three";
 import type { LevelId } from "@/sim/types";
+import { Archive, LaptopDoor, Parcel } from "./archive";
 import { Badges } from "./badge";
 import { Clouds, FarTowers, Sailboat } from "./background";
 import { Bridge, Ripples, Tunnel } from "./bridge";
@@ -96,7 +97,7 @@ function DriverRig({
   return null;
 }
 
-function CameraRig({ intro, pose }: { intro: boolean; pose: Pose }) {
+function CameraRig({ level, pose }: { level: CityProps["level"]; pose: Pose }) {
   const turn = useRef(TURN.start);
 
   useFrame(({ camera, size }, delta) => {
@@ -104,7 +105,7 @@ function CameraRig({ intro, pose }: { intro: boolean; pose: Pose }) {
     turn.current += calmQuery().matches
       ? pose.turn - turn.current
       : (pose.turn - turn.current) * Math.min(1, delta * 7);
-    Object.assign(camera, frame(size.width, size.height, intro));
+    Object.assign(camera, frame(size.width, size.height, level === 0, level === 4));
     camera.position.set(
       -Math.sin(turn.current) * 20,
       AIM_Y + 13.2,
@@ -157,6 +158,7 @@ export default function City({
         impostor: false,
         hasKeyPair: false,
         padlockOnTower: false,
+        forward: null,
       },
       () => invalidate(),
     ),
@@ -181,24 +183,33 @@ export default function City({
         shadows="percentage"
       >
         <DriverRig driver={driver} connect={connect} />
-        <CameraRig intro={intro} pose={driver.pose} />
+        <CameraRig level={level} pose={driver.pose} />
         {!intro && <LabelRig layerRef={labels} pose={driver.pose} />}
         <Light shadowSize={small ? 1024 : 1536} />
         <Sea level={level} />
         <Ripples x={LAPTOP_X} size={5.5} pose={driver.pose} />
         <Ripples x={SERVER_X} size={6.2} pose={driver.pose} />
-        <LaptopIsland />
+        <LaptopIsland withDoor={level === 4} />
         <ServerIsland pose={driver.pose} withImpostor={level === 2} />
         <Bridge pose={driver.pose} />
         <Tunnel pose={driver.pose} />
         {intro ? (
           <Player position={[-1.2, GROUND, 0]} rotation-y={Math.PI / 2} />
         ) : (
-          <Walker pose={driver.pose} />
+          // In level 4 the player stays on the laptop, in front of door 8080.
+          <group position={level === 4 ? [-1.75, 0, 0.9] : [0, 0, 0]}>
+            <Walker pose={driver.pose} />
+          </group>
         )}
-        {/* In level 3 the key pair takes the place of the saved badge. */}
+        {/* In levels 3 and 4 other things take the place of the badges. */}
         {level === 3 ? (
           <KeyPair pose={driver.pose} />
+        ) : level === 4 ? (
+          <>
+            <Archive pose={driver.pose} />
+            <LaptopDoor pose={driver.pose} />
+            <Parcel pose={driver.pose} />
+          </>
         ) : (
           <Badges pose={driver.pose} />
         )}
@@ -207,7 +218,7 @@ export default function City({
         <Clouds intro={intro} pose={driver.pose} />
         <FarTowers intro={intro} />
       </Canvas>
-      {!intro && <Labels layerRef={labels} withKeys={level === 3} />}
+      {!intro && <Labels layerRef={labels} level={level} />}
     </>
   );
 }

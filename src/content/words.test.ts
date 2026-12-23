@@ -8,7 +8,7 @@ test("every slug is unique and safe in a URL", () => {
 });
 
 test("every level teaches some words", () => {
-  expect(new Set(words.map((word) => word.level))).toEqual(new Set([1, 2, 3]));
+  expect(new Set(words.map((word) => word.level))).toEqual(new Set([1, 2, 3, 4]));
 });
 
 test.each(words)("related words of $slug exist", ({ slug, related }) => {

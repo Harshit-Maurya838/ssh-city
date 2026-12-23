@@ -15,7 +15,7 @@ export type Pose = Driver["pose"];
 const MAX_STEP = 0.1;
 /** How long a speech bubble or the caught impostor stays, in milliseconds. */
 const READING_TIME = 2000;
-/** How long the note rests before the next thing happens to it. */
+/** How long the note or the parcel rests before the next thing happens to it. */
 const NOTE_TIME = 700;
 
 let query: MediaQueryList | undefined;
@@ -36,6 +36,7 @@ export function createDriver(
     impostor,
     hasKeyPair,
     padlockOnTower,
+    forward,
   }: World) => ({
     /** From 0 (lowered, open) to 1 (raised, sealed). */
     bridge: bridgeUp ? 1 : 0,
@@ -64,6 +65,10 @@ export function createDriver(
     shackle: 0,
     /** The note a login signs. `flight` goes from the laptop (0) to the door (1). */
     note: { size: 0, signed: false, flight: 0 },
+    /** Door 8080 and its small tunnel, from 0 (closed) to 1 (open). */
+    forward: forward ? 1 : 0,
+    /** `flight` goes from the laptop (0) to the end of the path (1). */
+    parcel: { size: 0, page: false, flight: 0, to: "archive" as "archive" | "tower" },
     says: { guard: null as string | null, spy: null as string | null },
     player: { ...PLAYER_HOME, walking: false, visible: true },
     /** Door 22, from 0 (closed) to 1 (open). */
@@ -105,7 +110,8 @@ export function createDriver(
     | "keySize"
     | "padlockSize"
     | "padlock"
-    | "shackle";
+    | "shackle"
+    | "forward";
 
   function move(part: Part, to: number, duration: number, ease = (t: number) => t) {
     const from = pose[part];
@@ -193,6 +199,31 @@ export function createDriver(
     ]);
   }
 
+  /** A parcel without a page is lost where the way ends. */
+  async function sendParcel(to: "archive" | "tower", page: boolean) {
+    const { parcel } = pose;
+    const travel = (from: number, end: number) =>
+      tween(to === "archive" ? 3000 : 2000, (progress) => {
+        parcel.flight = mix(from, end, smooth(progress));
+      });
+    Object.assign(parcel, { size: 1, page: false, flight: 0, to });
+    requestFrame();
+    await hold(NOTE_TIME);
+    await Promise.all([move("door", 1, 600, smooth), travel(0, 1)]);
+    await hold(NOTE_TIME);
+    if (page) {
+      parcel.page = true;
+      await travel(1, 0);
+      await hold(NOTE_TIME);
+    }
+    await Promise.all([
+      tween(400, (progress) => {
+        parcel.size = 1 - progress;
+      }),
+      move("door", 0, 600, smooth),
+    ]);
+  }
+
   /** Reading takes time with reduced motion too, so this is not a tween. */
   const hold = (duration = READING_TIME) =>
     stopped ? Promise.resolve() : run(duration, () => {});
@@ -252,6 +283,12 @@ export function createDriver(
           return move("padlock", 1, 1700, smooth);
         case "sign-note":
           return signNote();
+        case "forward":
+          return move("forward", event.open ? 1 : 0, 700, smooth);
+        case "parcel":
+          return sendParcel(event.to, event.page);
+        case "pause":
+          return hold();
         default:
           event satisfies never;
       }

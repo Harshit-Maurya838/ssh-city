@@ -59,3 +59,10 @@ test("a low laptop window is not a sideways phone", () => {
   const { left, right } = frame(1280, 600, true);
   expect(left + right).toBeCloseTo(-0.12 * (right - left));
 });
+
+test("on a phone the archive gets more space, on a laptop nothing changes", () => {
+  const phone = frame(360, 211, false, true);
+  expect(phone.top).toBeGreaterThan(frame(360, 211, false).top);
+  expect(phone.bottom).toBeCloseTo(frame(360, 211, false).bottom, 1);
+  expect(frame(845, 720, false, true)).toEqual(frame(845, 720, false));
+});

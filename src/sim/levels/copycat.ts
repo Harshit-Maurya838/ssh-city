@@ -318,6 +318,7 @@ export const copycat: Level = {
         tunnelSealed: false,
         hasKeyPair: false,
         padlockOnTower: false,
+        forward: null,
       },
       outcome: "playing",
     },

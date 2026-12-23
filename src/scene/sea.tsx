@@ -4,9 +4,13 @@ import type { LevelId } from "@/sim/types";
 import { calmQuery } from "./driver";
 
 /** One for each level. Level 0 is the home page. */
-const SEA = [0xf4a08a, 0xf4a08a, 0x2f7f8f, 0x7cc3dc].map(
-  (color) => new Color(color),
-);
+const SEA: Record<0 | LevelId, Color> = {
+  0: new Color(0xf4a08a),
+  1: new Color(0xf4a08a),
+  2: new Color(0x2f7f8f),
+  3: new Color(0x7cc3dc),
+  4: new Color(0x7cc3dc),
+};
 const WHITE = new Color(0xffffff);
 
 /** The sea and sky right now. It lives here so a new page fades from the old one. */

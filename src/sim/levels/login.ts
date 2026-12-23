@@ -123,6 +123,7 @@ export const login: Level = {
         tunnelSealed: false,
         hasKeyPair: false,
         padlockOnTower: false,
+        forward: null,
       },
       outcome: "playing",
     },

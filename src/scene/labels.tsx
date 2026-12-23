@@ -1,14 +1,17 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect } from "react";
 import { type OrthographicCamera, Vector3 } from "three";
-import { HOST } from "@/sim/facts";
+import { ARCHIVE, HOST } from "@/sim/facts";
+import type { LevelId } from "@/sim/types";
 import type { Pose } from "./driver";
 import { noteAt, savedBadgeAt } from "./motion";
 import { avoid, placeLabel, type Rect, type Size } from "./place-label";
 import {
+  ARCHIVE_PLACE,
   BADGE_SIZE,
   GROUND,
   KEY,
+  LAPTOP_DOOR,
   LAPTOP_X,
   NOTE,
   PADLOCK,
@@ -27,6 +30,8 @@ const POINTS = {
   key: new Vector3(KEY.x, KEY.y + 1.25, KEY.z),
   padlock: new Vector3(PADLOCK.x, PADLOCK.y - 1.05, PADLOCK.z),
   note: new Vector3(NOTE.x, NOTE.y - 0.45, NOTE.z),
+  door: new Vector3(LAPTOP_DOOR.x, GROUND + 1.9, LAPTOP_DOOR.z),
+  archive: new Vector3(ARCHIVE_PLACE.x - 1.2, GROUND - 0.9, ARCHIVE_PLACE.z + 2.1),
 };
 type Spot = keyof typeof POINTS;
 
@@ -40,11 +45,11 @@ const BUBBLE = `${BASE} w-max max-w-[140px] rounded-xl bg-white px-2.5 py-[5px] 
 /** The HTML that lies over the Canvas. `LabelRig` shows, fills and moves it. */
 export function Labels({
   layerRef,
-  withKeys,
+  level,
 }: {
   layerRef: RefObject<HTMLDivElement | null>;
-  /** Shows the labels of the key pair in place of those of the badges. */
-  withKeys: boolean;
+  /** Levels 3 and 4 have other labels in place of those of the badges. */
+  level: LevelId;
 }) {
   return (
     <div
@@ -60,7 +65,7 @@ export function Labels({
       >
         {HOST}
       </div>
-      {withKeys ? (
+      {level === 3 ? (
         <>
           <div data-spot="key" className={SUN_TAG}>
             Private key: stays here
@@ -69,6 +74,15 @@ export function Labels({
             Public key: give away
           </div>
           <div data-spot="note" className={TAG} />
+        </>
+      ) : level === 4 ? (
+        <>
+          <div data-spot="door" className={SUN_TAG}>
+            Door 8080
+          </div>
+          <div data-spot="archive" className={TAG}>
+            {ARCHIVE}
+          </div>
         </>
       ) : (
         <>
@@ -161,9 +175,9 @@ function placeAll(
     const size = { width: label.offsetWidth, height: label.offsetHeight };
     point.copy(POINTS[spot]).project(camera);
     const kind =
-      isBubble || spot === "key"
+      isBubble || spot === "key" || spot === "door"
         ? "bubble"
-        : spot === "laptop" || spot === "tower"
+        : spot === "laptop" || spot === "tower" || spot === "archive"
           ? "tag"
           : "caption";
     let place = placeLabel(point, size, picture, kind);

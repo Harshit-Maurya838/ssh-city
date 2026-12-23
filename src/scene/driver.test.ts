@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { createDriver } from "./driver";
-import { keyAt } from "./motion";
+import { keyAt, parcelAt } from "./motion";
 import { KEY } from "./places";
 
 const LOWERED = {
@@ -10,6 +10,7 @@ const LOWERED = {
   impostor: false,
   hasKeyPair: false,
   padlockOnTower: false,
+  forward: null,
 } as const;
 const RAISED = { ...LOWERED, bridgeUp: true };
 const UP = { type: "bridge", up: true } as const;
@@ -300,4 +301,52 @@ test("only a signed note crosses, and the key stays on its island", async () => 
     expect(done).toHaveBeenCalled();
     expect(pose).toMatchObject({ padlock: 1, shackle: 1, note: { size: 0 } });
   }
+});
+
+const FORWARD = { ...RAISED, tunnelSealed: true, forward: { host: "archive.internal", port: 80 } };
+
+test("door 8080 opens and closes, and stays open after a reconnect", async () => {
+  const { driver } = setup();
+  void driver.play({ type: "forward", open: true });
+  await finish(driver, 1);
+  expect(driver.pose.forward).toBe(1);
+  void driver.play({ type: "forward", open: false });
+  await finish(driver, 1);
+  expect(driver.pose.forward).toBe(0);
+  driver.reset(FORWARD);
+  expect(driver.pose.forward).toBe(1);
+});
+
+test.each([
+  ["archive", true],
+  ["archive", false],
+  ["tower", true],
+] as const)("a parcel to the %s, with a page back: %s", async (to, page) => {
+  for (const calm of [false, true]) {
+    const { driver } = setup({ calm });
+    const { pose } = driver;
+    driver.reset(FORWARD);
+    const done = vi.fn();
+    void driver.play({ type: "parcel", to, page }).then(done);
+
+    let furthest = 0;
+    for (let step = 0; step < 110; step++) {
+      await finish(driver, 0.1);
+      furthest = Math.max(furthest, pose.parcel.flight);
+      // The page is only there after the parcel reached the end.
+      if (pose.parcel.page) expect(furthest).toBe(1);
+    }
+    expect(furthest).toBe(1);
+    expect(done).toHaveBeenCalled();
+    expect(pose).toMatchObject({
+      door: 0,
+      parcel: { size: 0, page, to, flight: page ? 0 : 1 },
+    });
+  }
+});
+
+test("only the way to the archive goes past the tower", () => {
+  expect(parcelAt("archive", 0)).toEqual(parcelAt("tower", 0));
+  expect(parcelAt("tower", 1).z).toBe(0);
+  expect(parcelAt("archive", 1).z).toBeLessThan(-6);
 });

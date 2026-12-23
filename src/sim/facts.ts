@@ -1,4 +1,5 @@
 export const HOST = "tower.ssh.site";
+export const ARCHIVE = "archive.internal";
 export const USER = "asha";
 export const LAPTOP_USER = "player";
 export const PASSWORD = "mango-42";

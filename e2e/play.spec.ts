@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { HOST, PASSWORD, USER } from "../src/sim/facts";
+import { ARCHIVE, HOST, PASSWORD, USER } from "../src/sim/facts";
 
 const CONNECT = `ssh ${USER}@${HOST}`;
 const CONNECT_CHIPS = ["ssh", USER, "@", HOST];
@@ -96,5 +96,56 @@ test("level 3: log in with a key", async ({ page }) => {
   await send(page, `ssh-copy-id ${USER}@${HOST}`, ["ssh-copy-id", USER, "@", HOST]);
   await send(page, PASSWORD);
   await send(page, CONNECT, CONNECT_CHIPS);
-  await expectResult(page, "No more passwords", "Play from level 1");
+  await expectResult(page, "No more passwords", "Play level 4");
+});
+
+test("level 4: swap the ports, then read the archive", async ({ page }) => {
+  await open(page, 4);
+  const terminal = page.getByRole("log");
+  const tunnel = (ports: string) =>
+    send(page, `ssh -L ${ports} ${USER}@${HOST}`, ["ssh", "-L", ports, USER, "@", HOST]);
+
+  await tunnel(`80:${ARCHIVE}:8080`);
+  await expect(terminal).toContainText("bind [127.0.0.1]:80: Permission denied");
+  await expect(terminal).toContainText("cannot listen to port: 80");
+  await expect(page.getByText("The ports are swapped.")).toBeVisible();
+
+  await tunnel(`8080:${ARCHIVE}:80`);
+  await send(page, "curl http://localhost:8080", ["curl", "http://localhost:8080"]);
+  await expect(terminal).toContainText("<h1>The archive</h1>");
+  const dialog = page.getByRole("dialog", { name: "You read the archive" });
+  await expectResult(page, "You read the archive", "Play from level 1");
+  await expect(dialog.getByText("Local port forwarding")).toBeVisible();
+});
+
+test("a tunnel to a wrong door opens, but brings no page", async ({ page }) => {
+  // No chip has this mistake, so it is typed on the phone too.
+  await open(page, 4);
+  const run = page.getByRole("button", { name: "Run" });
+  for (const text of [`ssh -L 8080:${ARCHIVE}:81 ${USER}@${HOST}`, "curl localhost:8080"]) {
+    await expect(run).toBeEnabled();
+    await page.locator("#command-line").fill(text);
+    await run.click();
+  }
+  await expect(page.getByText("nobody answers at door 81")).toBeVisible();
+  await expect(run).toBeEnabled();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("the level buttons and Words fit the screen", async ({ page }) => {
+  await open(page, 4);
+  const city = await page.getByRole("main").boundingBox();
+  const buttons = [
+    ...(await page.getByRole("navigation", { name: "Levels" }).getByRole("link").all()),
+    page.getByRole("button", { name: "Words" }),
+  ];
+  expect(buttons).toHaveLength(5);
+  for (const button of buttons) {
+    const box = await button.boundingBox();
+    if (!city || !box) throw new Error("Not on the screen");
+    expect(box.x).toBeGreaterThanOrEqual(city.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(city.x + city.width);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
 });

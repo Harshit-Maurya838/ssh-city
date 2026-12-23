@@ -17,11 +17,11 @@ export function TopBar({ level }: { level: LevelId }) {
 
   return (
     // Between the buttons, a drag still turns the city.
-    <div className="pointer-events-none relative flex items-center gap-1.5 px-2.5 py-2.5 @max-[289px]:px-1 *:pointer-events-auto @min-[561px]:gap-2 @min-[561px]:px-4 @min-[561px]:py-3">
-      <p className="mr-auto rounded-[11px] bg-cream p-1 font-display text-sm leading-[1.05] font-extrabold @max-[560px]:w-min @max-[339px]:hidden @min-[561px]:px-3 @min-[561px]:py-2 @min-[561px]:text-[17px]">
+    <div className="pointer-events-none relative flex items-center gap-1.5 px-2.5 py-2.5 @max-[329px]:flex-wrap @max-[329px]:px-1 *:pointer-events-auto @min-[561px]:gap-2 @min-[561px]:px-4 @min-[561px]:py-3">
+      <p className="mr-auto rounded-[11px] bg-cream p-1 font-display text-sm leading-[1.05] font-extrabold @max-[560px]:w-min @max-[429px]:hidden @min-[561px]:px-3 @min-[561px]:py-2 @min-[561px]:text-[17px]">
         SSH City
       </p>
-      <nav aria-label="Levels" className="rounded-[14px] bg-cream p-1 @max-[339px]:mr-auto">
+      <nav aria-label="Levels" className="rounded-[14px] bg-cream p-1 @max-[429px]:mr-auto">
         <ul className="flex gap-1">
           {levels.map(({ id }) => (
             <li key={id}>
@@ -32,7 +32,7 @@ export function TopBar({ level }: { level: LevelId }) {
                 onNavigate={() => {
                   if (id === level) void useGame.getState().open(level);
                 }}
-                className="relative flex min-h-11 min-w-11 items-center justify-center rounded-[11px] px-2.5 text-sm font-semibold whitespace-nowrap @max-[289px]:px-1.5 focus-visible:outline-ink aria-[current]:bg-ink aria-[current]:text-cream @min-[561px]:px-[13px] @min-[561px]:text-[15px]"
+                className="relative flex min-h-11 min-w-11 items-center justify-center rounded-[11px] px-2.5 text-sm font-semibold whitespace-nowrap @max-[379px]:px-1.5 focus-visible:outline-ink aria-[current]:bg-ink aria-[current]:text-cream @min-[561px]:px-[13px] @min-[561px]:text-[15px]"
               >
                 {levelNames[id]}
                 {done.includes(id) && (
