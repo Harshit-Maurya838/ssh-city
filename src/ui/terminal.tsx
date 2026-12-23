@@ -111,7 +111,7 @@ export function Terminal() {
         role="log"
         aria-label="Terminal output"
         tabIndex={0}
-        className="overflow-y-auto overscroll-contain contain-size px-4 pt-2.5 pb-1 font-mono text-[13px] leading-[1.55] wrap-anywhere whitespace-pre-wrap min-[561px]:px-[18px] min-[561px]:pt-3.5 min-[561px]:pb-1.5 min-[561px]:text-sm min-[561px]:leading-[1.55] min-[900px]:px-6 min-[900px]:pt-[18px] sideways:px-4 sideways:pt-2.5 sideways:pb-1 sideways:text-[13px] sideways:leading-[1.55]"
+        className="-outline-offset-3 overflow-y-auto overscroll-contain contain-size px-4 pt-2.5 pb-1 font-mono text-[13px] leading-[1.55] wrap-anywhere whitespace-pre-wrap min-[561px]:px-[18px] min-[561px]:pt-3.5 min-[561px]:pb-1.5 min-[561px]:text-sm min-[561px]:leading-[1.55] min-[900px]:px-6 min-[900px]:pt-[18px] sideways:px-4 sideways:pt-2.5 sideways:pb-1 sideways:text-[13px] sideways:leading-[1.55]"
       >
         {lines.map((line, index) => (
           <div key={index} className={line.tone && TONES[line.tone]}>

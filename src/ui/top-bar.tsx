@@ -18,7 +18,7 @@ export function TopBar({ level }: { level: LevelId }) {
   return (
     // Between the buttons, a drag still turns the city.
     <div className="pointer-events-none relative flex items-center gap-1.5 px-2.5 py-2.5 @max-[289px]:px-1 *:pointer-events-auto @min-[561px]:gap-2 @min-[561px]:px-4 @min-[561px]:py-3">
-      <p className="mr-auto w-[3em] font-display text-sm leading-[1.05] font-extrabold @max-[339px]:hidden @min-[561px]:w-auto @min-[561px]:text-[17px]">
+      <p className="mr-auto rounded-[11px] bg-cream p-1 font-display text-sm leading-[1.05] font-extrabold @max-[560px]:w-min @max-[339px]:hidden @min-[561px]:px-3 @min-[561px]:py-2 @min-[561px]:text-[17px]">
         SSH City
       </p>
       <nav aria-label="Levels" className="rounded-[14px] bg-cream p-1 @max-[339px]:mr-auto">

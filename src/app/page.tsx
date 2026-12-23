@@ -8,7 +8,8 @@ export default function Home() {
   return (
     <main className="relative flex min-h-dvh flex-col justify-end pt-8 pb-[clamp(28px,6vh,64px)] min-[900px]:justify-start min-[900px]:pt-[clamp(76px,15vh,150px)] sideways:justify-center sideways:py-4">
       <CityView level={0} bridgeUp tunnelSealed />
-      <div className="relative grid max-w-[640px] justify-items-start gap-4 px-[clamp(20px,5vw,64px)] min-[900px]:max-w-[600px] sideways:max-w-[46vw] sideways:gap-3 sideways:pr-3">
+      {/* The sea behind the text keeps it readable when the city is there too. */}
+      <div className="relative grid max-w-[640px] bg-sea shadow-[0_0_16px_16px_var(--color-sea)] justify-items-start gap-4 px-[clamp(20px,5vw,64px)] min-[900px]:max-w-[600px] sideways:max-w-[46vw] sideways:gap-3 sideways:pr-3">
         <h1 className="font-display text-[clamp(40px,7.5vw,76px)] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance sideways:text-[40px]">
           SSH City
         </h1>

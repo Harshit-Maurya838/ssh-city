@@ -1,19 +1,19 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import type { Group, Mesh } from "three";
+import { type Group, type InstancedMesh, Matrix4, type Mesh, Vector3 } from "three";
 import type { Pose } from "./driver";
 import { ringSize, SLABS, slabHeight } from "./motion";
 import {
-  Box,
   GROUND,
   LAPTOP_X,
+  materials,
   ringArch,
   rippleMaterials,
   rippleSquare,
   SERVER_X,
-  Solid,
   tunnelMaterial,
   tunnelShell,
+  unitBox,
 } from "./parts";
 
 const START = LAPTOP_X + 2.62;
@@ -24,59 +24,96 @@ const LENGTH = END - START;
 const slabs = Array.from({ length: SLABS }, (_, index) => index);
 const rings = Array.from({ length: SLABS + 1 }, (_, index) => index);
 
+/** The repeated boxes of the bridge. `slab` is the one each box moves with. */
+const BOXES = [
+  {
+    paint: "cream",
+    size: [STEP - 0.06, 0.26, 1.9],
+    at: slabs.map((slab) => ({ slab, y: GROUND - 0.13, z: 0 })),
+  },
+  {
+    paint: "teal",
+    size: [STEP - 0.06, 0.24, 0.16],
+    at: slabs.flatMap((slab) =>
+      [-0.85, 0.85].map((z) => ({ slab, y: GROUND + 0.12, z })),
+    ),
+  },
+  {
+    paint: "rock2",
+    size: [0.5, 1.6, 1.3],
+    at: slabs
+      .filter((slab) => slab % 2 === 1)
+      .map((slab) => ({ slab, y: GROUND - 1.06, z: 0 })),
+  },
+] as const;
+
+const matrix = new Matrix4();
+const scale = new Vector3();
+
 /** The bridge is the connection. */
 export function Bridge({ pose }: { pose: Pose }) {
-  const groups = useRef<(Group | null)[]>([]);
+  const bridge = useRef<Group>(null);
+  const meshes = useRef<(InstancedMesh | null)[]>([]);
 
   useFrame(() => {
-    groups.current.forEach((group, index) => {
-      if (group) group.position.y = slabHeight(index, pose.bridge, pose.rising);
+    if (!bridge.current) return;
+    // Lowered, it is under the sea, where nobody can see it.
+    bridge.current.visible = pose.bridge > 0;
+    if (!bridge.current.visible) return;
+    BOXES.forEach(({ size: [width, height, depth], at }, part) => {
+      const mesh = meshes.current[part];
+      if (!mesh) return;
+      at.forEach(({ slab, y, z }, index) => {
+        const lift = slabHeight(slab, pose.bridge, pose.rising);
+        matrix
+          .makeScale(width, height, depth)
+          .setPosition(START + STEP * (slab + 0.5), y + lift, z);
+        mesh.setMatrixAt(index, matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
     });
   });
 
-  return slabs.map((index) => (
-    <group
-      key={index}
-      ref={(group) => {
-        groups.current[index] = group;
-      }}
-      position-x={START + STEP * (index + 0.5)}
-    >
-      <Box
-        size={[STEP - 0.06, 0.26, 1.9]}
-        at={[0, GROUND - 0.26, 0]}
-        paint="cream"
-      />
-      {[-0.85, 0.85].map((z) => (
-        <Box
-          key={z}
-          size={[STEP - 0.06, 0.24, 0.16]}
-          at={[0, GROUND, z]}
-          paint="teal"
+  return (
+    <group ref={bridge}>
+      {BOXES.map(({ paint, at }, part) => (
+        <instancedMesh
+          key={paint}
+          ref={(mesh) => {
+            meshes.current[part] = mesh;
+          }}
+          args={[unitBox, materials[paint], at.length]}
+          // The boxes move, but three.js measures them only once.
+          frustumCulled={false}
+          castShadow
+          receiveShadow
         />
       ))}
-      {index % 2 === 1 && (
-        <Box size={[0.5, 1.6, 1.3]} at={[0, GROUND - 1.86, 0]} paint="rock2" />
-      )}
     </group>
-  ));
+  );
 }
 
 /** The tunnel is encryption. */
 export function Tunnel({ pose }: { pose: Pose }) {
   const tunnel = useRef<Group>(null);
   const glass = useRef<Mesh<typeof tunnelShell, typeof tunnelMaterial>>(null);
-  const arches = useRef<(Mesh | null)[]>([]);
+  const arches = useRef<InstancedMesh>(null);
 
   useFrame(() => {
-    if (tunnel.current) tunnel.current.visible = pose.tunnel > 0;
-    if (glass.current) glass.current.material.opacity = 0.3 * pose.tunnel;
-    arches.current.forEach((arch, index) => {
+    if (!tunnel.current || !glass.current || !arches.current) return;
+    tunnel.current.visible = pose.tunnel > 0;
+    if (!tunnel.current.visible) return;
+    glass.current.material.opacity = 0.3 * pose.tunnel;
+    for (const index of rings) {
       // A size of exactly 0 can't be turned into a valid matrix.
-      arch?.scale.setScalar(
-        Math.max(0.001, ringSize(index, pose.tunnel, pose.sealing)),
-      );
-    });
+      const size = Math.max(0.001, ringSize(index, pose.tunnel, pose.sealing));
+      matrix
+        .makeRotationY(Math.PI / 2)
+        .scale(scale.setScalar(size))
+        .setPosition(STEP * index - LENGTH / 2, 0, 0);
+      arches.current.setMatrixAt(index, matrix);
+    }
+    arches.current.instanceMatrix.needsUpdate = true;
   });
 
   return (
@@ -92,18 +129,14 @@ export function Tunnel({ pose }: { pose: Pose }) {
         rotation-z={Math.PI / 2}
         scale-y={LENGTH}
       />
-      {rings.map((index) => (
-        <Solid
-          key={index}
-          ref={(arch) => {
-            arches.current[index] = arch;
-          }}
-          geometry={ringArch}
-          paint="teal"
-          position-x={STEP * index - LENGTH / 2}
-          rotation-y={Math.PI / 2}
-        />
-      ))}
+      <instancedMesh
+        ref={arches}
+        args={[ringArch, materials.teal, rings.length]}
+        // The rings grow, but three.js measures them only once.
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+      />
     </group>
   );
 }
