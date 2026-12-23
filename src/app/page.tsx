@@ -13,12 +13,20 @@ export default function Home() {
           Learn SSH by typing real commands and watching a town react. Cross a
           bridge, catch an impostor, make your first key.
         </p>
-        <Link
-          href="/play/1"
-          className="inline-flex min-h-12 items-center rounded-[14px] bg-sun px-6 py-2.5 font-bold hover:bg-[#ffdc66] focus-visible:outline-ink"
-        >
-          Play level 1
-        </Link>
+        <div className="flex flex-wrap gap-2.5">
+          <Link
+            href="/play/1"
+            className="inline-flex min-h-12 items-center rounded-[14px] bg-sun px-6 py-2.5 font-bold hover:bg-[#ffdc66] focus-visible:outline-ink"
+          >
+            Play level 1
+          </Link>
+          <Link
+            href="/words"
+            className="inline-flex min-h-12 items-center rounded-[14px] bg-cream px-[18px] py-2.5 font-bold focus-visible:outline-ink"
+          >
+            Words
+          </Link>
+        </div>
         <small className="text-sm font-semibold">
           3 short levels. Drag the city to turn it. Nothing here connects to a
           real server.
