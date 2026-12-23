@@ -4,6 +4,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import type { OrthographicCamera } from "three";
 import type { LevelId } from "@/sim/types";
 import { frame } from "./frame";
+import { LaptopIsland, ServerIsland } from "./islands";
 
 /** Level 0 is the home page. */
 export type SceneLevel = 0 | LevelId;
@@ -76,6 +77,8 @@ export default function City({ level }: { level: SceneLevel }) {
       <CameraRig intro={level === 0} />
       <Light />
       <Sea color={SEA[level]} />
+      <LaptopIsland />
+      <ServerIsland />
     </Canvas>
   );
 }
