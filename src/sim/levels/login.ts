@@ -35,14 +35,14 @@ const badgeBrief: Brief = {
 
 const passwordBrief: Brief = {
   task: `Prove that you’re ${USER}`,
-  why: "The tunnel is encrypted: people outside can’t read what passes through. Now type your password. Nothing shows while you type, and that’s normal.",
+  why: "The tunnel is **encrypted**: people outside can’t read what passes through. Now type your password. Nothing shows while you type, and that’s normal.",
   facts: withPassword,
   chips: [{ text: PASSWORD, replace: true }],
 };
 
 const insideBrief: Brief = {
   task: "You’re in",
-  why: `Look at the prompt: it now says \`${USER}@tower\`. Whatever you type next would run on the server, not on your laptop.`,
+  why: `Look at the prompt: it now says **${USER}@tower**. Whatever you type next would run on the server, not on your laptop.`,
   facts: withPassword,
   chips: [],
 };
@@ -72,8 +72,8 @@ function connect(state: GameState, input: string): Turn {
         line(`${user}@${HOST}: Permission denied (publickey,password).`, "bad"),
         why(
           userGiven
-            ? `The tower has no user with that name. Your letter says ${USER}.`
-            : `You didn’t say who you are, so SSH used your laptop’s username, ${user}. The tower doesn’t know ${user}.`,
+            ? `The tower has no user with that name. Your letter says **${USER}**.`
+            : `You didn’t say who you are, so SSH used your laptop’s username, **${user}**. The tower doesn’t know ${user}.`,
         ),
         scene({ type: "say", who: "guard", text: null }),
         scene({ type: "bridge", up: false }),
@@ -90,7 +90,7 @@ function connect(state: GameState, input: string): Turn {
     },
     beats: [
       why(
-        "A connection is opening to door 22, the one SSH uses. Doors 80 and 443 are for websites.",
+        "A connection is opening to **door 22**, the one SSH uses. Doors 80 and 443 are for websites.",
       ),
       scene({ type: "bridge", up: true }),
       scene({ type: "say", who: "guard", text: "Welcome. Here’s my badge." }),
@@ -122,7 +122,7 @@ function checkBadge(state: GameState, input: string): Turn {
           ),
           scene({ type: "save-badge" }),
           why(
-            "Your laptop saves the badge in a file called `known_hosts`, so it will recognise the tower next time.",
+            "Your laptop saves the badge in a file called **known_hosts**, so it will recognise the tower next time.",
           ),
           scene({ type: "tunnel", sealed: true }),
           scene({ type: "badge", show: false, from: "real" }),
@@ -143,7 +143,7 @@ function checkBadge(state: GameState, input: string): Turn {
           scene({ type: "badge", show: false, from: "real" }),
           scene({ type: "bridge", up: false }),
           connectBrief(
-            "Saying no is always safe. This time the fingerprint did match your letter, so connect again and accept it.",
+            "Saying no is always safe. This time the fingerprint **did** match your letter, so connect again and accept it.",
           ),
         ],
       };
@@ -197,7 +197,7 @@ export const login: Level = {
     },
     beats: [
       connectBrief(
-        "The tower is a server: a computer that stays on and waits for visitors. Type `ssh`, then who you are, then @, then where you’re going.",
+        "The tower is a **server**: a computer that stays on and waits for visitors. Type `ssh`, then who you are, then **@**, then where you’re going.",
       ),
     ],
   }),

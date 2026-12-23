@@ -132,7 +132,7 @@ export function parseTarget(input: string, tool: Tool): Target | Failure {
   if (host !== HOST) {
     return fail(
       host === USER
-        ? `${USER} is a person, not a place. The server’s address goes after the @.`
+        ? `**${USER}** is a person, not a place. The server’s address goes after the @.`
         : `No server has that name. After the @ comes the full address: \`${HOST}\`.`,
       sshError(
         tool,
@@ -154,12 +154,12 @@ export function checkPort(port: number, tool: Tool): Failure | null {
   if (port === 22) return null;
   if (port === 80 || port === 443) {
     return fail(
-      `Door ${port} is for websites. SSH waits behind door 22.`,
+      `Door ${port} is for websites. SSH waits behind door **22**.`,
       "kex_exchange_identification: Connection closed by remote host",
     );
   }
   return fail(
-    `Nobody answers at door ${port}. SSH waits behind door 22, which it uses by default.`,
+    `Nobody answers at door ${port}. SSH waits behind door **22**, which it uses by default.`,
     sshError(tool, `connect to host ${HOST} port ${port}: Connection refused`),
   );
 }

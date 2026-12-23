@@ -54,7 +54,7 @@ test("a correct command shows the badge and asks about it", () => {
 
 test.each([
   [`ssh bob@${HOST}`, "bob", "bob", "no user with that name"],
-  [`ssh ${HOST}`, "player", "player", "laptop’s username, player"],
+  [`ssh ${HOST}`, "player", "player", "laptop’s username, **player**"],
   [`ssh averyverylongname@${HOST}`, "averyverylongname", "you", "no user"],
 ])("%s is refused and the bridge goes down", (input, user, called, reason) => {
   const { state, beats } = after(input);
@@ -209,6 +209,24 @@ test("a run with every mistake can still be won", () => {
   expect(bridge).toEqual([
     ...Array(3).fill(["bridge true", "bridge false"]).flat(),
     "bridge true",
+  ]);
+});
+
+test("the demo's bold words are marked", () => {
+  const { beats } = run(`ssh bob@${HOST}`, LINE, "no", LINE, "yes", PASSWORD);
+  const texts = beats.flatMap((beat) =>
+    beat.kind === "why" ? [beat.text] : beat.kind === "brief" ? [beat.brief.why] : [],
+  );
+  const bold = texts.flatMap((text) => text.match(/\*\*[^*]+\*\*/g) ?? []);
+  expect([...new Set(bold)]).toEqual([
+    "**server**",
+    "**@**",
+    "**asha**",
+    "**door 22**",
+    "**did**",
+    "**known_hosts**",
+    "**encrypted**",
+    "**asha@tower**",
   ]);
 });
 
