@@ -52,14 +52,11 @@ export function Terminal() {
 
   // Also after "Replay", which starts the level again on the same page.
   useEffect(() => {
-    if (game?.outcome === "playing") focusInput();
-  }, [game?.outcome]);
-
-  useEffect(() => {
-    // Next.js keeps a page's state after leaving it. Without this, a password
-    // typed halfway would be visible when the level opens again.
+    if (game?.outcome !== "playing") return;
+    focusInput();
+    // Text typed during the last animation must not show up in the next run.
     return () => setValue("");
-  }, []);
+  }, [game?.outcome]);
 
   useEffect(() => {
     log.current?.scrollTo(0, log.current.scrollHeight);
@@ -161,9 +158,8 @@ export function Terminal() {
           ref={input}
           id="command-line"
           value={value}
-          onChange={(event) => {
-            if (ready) setValue(event.target.value);
-          }}
+          // Also while the game is busy. Enter waits until it is ready.
+          onChange={(event) => setValue(event.target.value)}
           onKeyDown={walkHistory}
           placeholder={
             mode !== "command" || loggedIn

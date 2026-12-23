@@ -50,8 +50,7 @@ export function Result({
     const element = dialog.current;
     element?.showModal();
     element?.querySelector<HTMLElement>("[data-main]")?.focus();
-    // Next.js keeps this page hidden after leaving it. An open dialog would
-    // still block the page that is on screen.
+    // Undoes showModal, because React runs effects twice in development.
     return () => element?.close();
   }, []);
 
