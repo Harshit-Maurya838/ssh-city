@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { catchError } from "next/error";
-import type { SceneLevel } from "./city";
+import type { CityProps } from "./city";
 
 const City = dynamic(() => import("./city"), { ssr: false });
 
@@ -15,11 +15,11 @@ const Boundary = catchError(() => (
 ));
 
 /** Fills its nearest positioned parent. */
-export function CityView({ level }: { level: SceneLevel }) {
+export function CityView(props: CityProps) {
   return (
     <Boundary>
       <div aria-hidden="true" className="absolute inset-0">
-        <City level={level} />
+        <City {...props} />
       </div>
     </Boundary>
   );

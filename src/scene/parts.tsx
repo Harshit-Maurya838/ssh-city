@@ -4,13 +4,16 @@ import {
   type BufferGeometry,
   CanvasTexture,
   CylinderGeometry,
+  DoubleSide,
   ExtrudeGeometry,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
+  RingGeometry,
   Shape,
   SphereGeometry,
   SRGBColorSpace,
+  TorusGeometry,
 } from "three";
 
 /** Centres of the two islands, and the height of the ground. */
@@ -31,6 +34,18 @@ export const materials = {
   red: lambert(0xc81d3c),
 };
 export const ledMaterial = new MeshBasicMaterial({ color: 0xffcf33 });
+export const tunnelMaterial = new MeshLambertMaterial({
+  color: 0x2c8d92,
+  transparent: true,
+  opacity: 0.3,
+  side: DoubleSide,
+  depthWrite: false,
+});
+export const rippleMaterial = new MeshBasicMaterial({
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.2,
+});
 
 type Paint = keyof typeof materials;
 type Vec3 = [number, number, number];
@@ -39,6 +54,10 @@ export const unitBox = new BoxGeometry();
 export const dome = new SphereGeometry(0.95, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
 export const screenPlane = new PlaneGeometry(3.16, 1.98);
 export const signPlane = new PlaneGeometry(0.92, 0.46);
+/** Half a tube, one unit long. */
+export const tunnelShell = new CylinderGeometry(1.02, 1.02, 1, 24, 1, true, 0, Math.PI);
+export const ringArch = new TorusGeometry(1.04, 0.075, 8, 20, Math.PI);
+export const rippleSquare = new RingGeometry(0.955, 1, 4, 1, Math.PI / 4);
 
 const cache = new Map<string, BufferGeometry>();
 

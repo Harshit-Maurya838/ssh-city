@@ -3,11 +3,17 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { OrthographicCamera } from "three";
 import type { LevelId } from "@/sim/types";
+import { Bridge, Ripples, Tunnel } from "./bridge";
 import { frame } from "./frame";
 import { LaptopIsland, ServerIsland } from "./islands";
+import { LAPTOP_X, SERVER_X } from "./parts";
 
-/** Level 0 is the home page. */
-export type SceneLevel = 0 | LevelId;
+export type CityProps = {
+  /** Level 0 is the home page. */
+  level: 0 | LevelId;
+  bridgeUp?: boolean;
+  tunnelSealed?: boolean;
+};
 
 const SEA = [0xf4a08a, 0xf4a08a, 0x2f7f8f, 0x7cc3dc];
 const AIM_Y = 3.9;
@@ -62,7 +68,11 @@ function Sea({ color }: { color: number }) {
   );
 }
 
-export default function City({ level }: { level: SceneLevel }) {
+export default function City({
+  level,
+  bridgeUp = false,
+  tunnelSealed = false,
+}: CityProps) {
   return (
     <Canvas
       orthographic
@@ -77,8 +87,12 @@ export default function City({ level }: { level: SceneLevel }) {
       <CameraRig intro={level === 0} />
       <Light />
       <Sea color={SEA[level]} />
+      <Ripples x={LAPTOP_X} size={5.5} />
+      <Ripples x={SERVER_X} size={6.2} />
       <LaptopIsland />
       <ServerIsland />
+      <Bridge up={bridgeUp} />
+      <Tunnel sealed={tunnelSealed} />
     </Canvas>
   );
 }
