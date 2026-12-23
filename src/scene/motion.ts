@@ -1,7 +1,16 @@
+import { SAVED_BADGE, TOWER_BADGE } from "./places";
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 /** Goes a little too far and comes back. */
-const back = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+export const back = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+
+/** Starts and ends slowly. */
+export const smooth = (t: number) =>
+  t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+
+export const mix = (from: number, to: number, t: number) =>
+  from + (to - from) * t;
 
 export const SLABS = 8;
 /** Low enough for the sea to hide the railings too. */
@@ -22,3 +31,11 @@ export function slabHeight(index: number, raised: number, rising: boolean) {
 export function ringSize(index: number, sealed: number, sealing: boolean) {
   return sealing ? back(clamp(sealed * 1.8 - index * 0.1)) : sealed;
 }
+
+/** The saved badge flies in a curve from the tower (0) to the laptop (1). */
+export const savedBadgeAt = (flight: number) => ({
+  x: mix(TOWER_BADGE.x, SAVED_BADGE.x, flight),
+  y:
+    mix(TOWER_BADGE.y, SAVED_BADGE.y, flight) + Math.sin(flight * Math.PI) * 1.6,
+  z: mix(TOWER_BADGE.z, SAVED_BADGE.z, flight),
+});

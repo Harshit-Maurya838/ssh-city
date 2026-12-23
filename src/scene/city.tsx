@@ -4,13 +4,14 @@ import { Canvas, invalidate, useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import type { OrthographicCamera } from "three";
 import type { LevelId } from "@/sim/types";
+import { Badges } from "./badge";
 import { Clouds, FarTowers, Sailboat } from "./background";
 import { Bridge, Ripples, Tunnel } from "./bridge";
-import { Player, Spy } from "./characters";
+import { Player, Spy, Walker } from "./characters";
 import { createDriver, type Driver } from "./driver";
 import { frame } from "./frame";
 import { LaptopIsland, ServerIsland } from "./islands";
-import { LabelRig, Labels, type Says } from "./labels";
+import { LabelRig, Labels } from "./labels";
 import { GROUND, LAPTOP_X, SERVER_X } from "./parts";
 
 export type CityProps = {
@@ -19,8 +20,6 @@ export type CityProps = {
   /** The bridge and tunnel before a game takes over. Later changes are ignored. */
   bridgeUp?: boolean;
   tunnelSealed?: boolean;
-  /** Speech bubbles. Not shown on the home page. */
-  says?: Says;
   /** Gets the driver when the 3D view is ready, and null when it goes away. */
   connect?: (driver: Driver | null) => void;
 };
@@ -104,13 +103,14 @@ export default function City({
   level,
   bridgeUp = false,
   tunnelSealed = false,
-  says = {},
   connect,
 }: CityProps) {
   const intro = level === 0;
   const labels = useRef<HTMLDivElement>(null);
   const [driver] = useState(() =>
-    createDriver({ bridgeUp, tunnelSealed }, () => invalidate()),
+    createDriver({ bridgeUp, tunnelSealed, knownHost: "none" }, () =>
+      invalidate(),
+    ),
   );
 
   return (
@@ -127,26 +127,27 @@ export default function City({
       >
         <DriverRig driver={driver} connect={connect} />
         <CameraRig intro={intro} />
-        {!intro && <LabelRig layerRef={labels} says={says} />}
+        {!intro && <LabelRig layerRef={labels} pose={driver.pose} />}
         <Light />
         <Sea color={SEA[level]} />
         <Ripples x={LAPTOP_X} size={5.5} />
         <Ripples x={SERVER_X} size={6.2} />
         <LaptopIsland />
-        <ServerIsland />
+        <ServerIsland pose={driver.pose} />
         <Bridge pose={driver.pose} />
         <Tunnel pose={driver.pose} />
         {intro ? (
           <Player position={[-1.2, GROUND, 0]} rotation-y={Math.PI / 2} />
         ) : (
-          <Player position={[LAPTOP_X + 1.75, GROUND, 0.4]} rotation-y={-0.5} />
+          <Walker pose={driver.pose} />
         )}
+        <Badges pose={driver.pose} />
         <Spy />
         <Sailboat />
         <Clouds intro={intro} />
         <FarTowers sea={SEA[level]} intro={intro} />
       </Canvas>
-      {!intro && <Labels layerRef={labels} says={says} />}
+      {!intro && <Labels layerRef={labels} />}
     </>
   );
 }

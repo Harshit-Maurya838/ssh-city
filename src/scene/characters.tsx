@@ -1,5 +1,17 @@
-import type { ThreeElements } from "@react-three/fiber";
-import { Ball, Box, Cylinder, cylinder, dome, Solid, unitBox } from "./parts";
+import { type ThreeElements, useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import type { Group } from "three";
+import type { Pose } from "./driver";
+import {
+  Ball,
+  Box,
+  Cylinder,
+  cylinder,
+  dome,
+  GROUND,
+  Solid,
+  unitBox,
+} from "./parts";
 
 const EYES = [-0.12, 0.12];
 
@@ -41,6 +53,29 @@ export function Player(props: ThreeElements["group"]) {
         rotation-z={0.6}
         scale={[0.09, 0.855, 0.06]}
       />
+    </group>
+  );
+}
+
+/** The player in a level, who can walk. */
+export function Walker({ pose }: { pose: Pose }) {
+  const place = useRef<Group>(null);
+  const body = useRef<Group>(null);
+
+  useFrame(() => {
+    if (!place.current || !body.current) return;
+    const { x, z, turn, walking, visible } = pose.player;
+    place.current.visible = visible;
+    place.current.position.set(x, GROUND, z);
+    place.current.rotation.y = turn;
+    const step = walking ? Math.sin(x * 3.4) : 0;
+    body.current.position.y = Math.abs(step) * 0.22;
+    body.current.rotation.z = step * 0.07;
+  });
+
+  return (
+    <group ref={place}>
+      <Player ref={body} />
     </group>
   );
 }

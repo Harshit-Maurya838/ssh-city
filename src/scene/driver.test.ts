@@ -1,8 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { createDriver } from "./driver";
 
-const LOWERED = { bridgeUp: false, tunnelSealed: false };
-const RAISED = { bridgeUp: true, tunnelSealed: false };
+const LOWERED = {
+  bridgeUp: false,
+  tunnelSealed: false,
+  knownHost: "none",
+} as const;
+const RAISED = { ...LOWERED, bridgeUp: true };
 const UP = { type: "bridge", up: true } as const;
 
 function setup({ calm = false } = {}) {
@@ -80,4 +84,82 @@ test("stop ends every animation, and a reset starts the driver again", async () 
   const again = raise();
   await settle();
   expect(again).not.toHaveBeenCalled();
+});
+
+/** Runs frames until everything has ended, and lets sequences go on. */
+async function finish(driver: ReturnType<typeof createDriver>, seconds = 10) {
+  for (let time = 0; time < seconds; time += 0.1) {
+    driver.tick(0.1);
+    await settle();
+  }
+}
+
+test("the badge appears, and a copy of it lands on the laptop", async () => {
+  const { driver } = setup();
+  const { pose } = driver;
+  void driver.play({ type: "badge", show: true, from: "real" });
+  expect(pose.badge.labelled).toBe(false);
+  await finish(driver, 1);
+  expect(pose.badge).toEqual({ from: "real", size: 1, labelled: true });
+
+  void driver.play({ type: "save-badge" });
+  driver.tick(0.1);
+  expect(pose.saved).toBeGreaterThan(0);
+  await finish(driver, 2);
+  expect(pose.saved).toBe(1);
+  expect(pose.badge.labelled).toBe(false);
+
+  await driver.play({ type: "badge", show: false, from: "real" });
+  expect(pose.badge.size).toBe(0);
+  expect(pose.saved).toBe(1);
+});
+
+test("a bubble stays long enough to read, also with reduced motion", async () => {
+  for (const calm of [false, true]) {
+    const { driver } = setup({ calm });
+    await driver.play({ type: "say", who: "guard", text: "Welcome." });
+    const closed = driver.play({ type: "say", who: "guard", text: null });
+    await finish(driver, 1.5);
+    expect(driver.pose.says.guard).toBe("Welcome.");
+    await finish(driver, 1);
+    await closed;
+    expect(driver.pose.says.guard).toBeNull();
+  }
+});
+
+test("the player waits for the door, goes in and closes it", async () => {
+  const { driver } = setup();
+  const { pose } = driver;
+  const done = vi.fn();
+  void driver.play({ type: "enter-tower" }).then(done);
+  await finish(driver, 2);
+  expect(pose.door).toBe(0);
+  expect(pose.player).toMatchObject({ walking: true, visible: true, z: 0 });
+  await finish(driver, 5);
+  expect(done).toHaveBeenCalled();
+  expect(pose.player.visible).toBe(false);
+  expect(pose.door).toBe(0);
+
+  driver.reset(LOWERED);
+  expect(driver.pose).toBe(pose);
+  expect(pose.player).toMatchObject({ x: -4.65, visible: true });
+});
+
+test("a reset in the middle of walking in stops the whole sequence", async () => {
+  const { driver } = setup();
+  void driver.play({ type: "enter-tower" });
+  await finish(driver, 1);
+  driver.reset(LOWERED);
+  await finish(driver, 5);
+  expect(driver.pose.player).toMatchObject({ x: -4.65, visible: true });
+});
+
+test("stop finishes a sequence and an open bubble", async () => {
+  const { driver } = setup();
+  await driver.play({ type: "say", who: "spy", text: "Hm" });
+  const closed = driver.play({ type: "say", who: "spy", text: null });
+  const entered = driver.play({ type: "enter-tower" });
+  driver.stop();
+  await Promise.all([closed, entered]);
+  expect(driver.pose.player.visible).toBe(false);
 });

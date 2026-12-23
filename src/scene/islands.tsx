@@ -1,5 +1,6 @@
 import { Suspense, use } from "react";
 import { Tree } from "./background";
+import type { Pose } from "./driver";
 import {
   Box,
   Cylinder,
@@ -70,12 +71,12 @@ export function LaptopIsland() {
   );
 }
 
-export function ServerIsland() {
+export function ServerIsland({ pose }: { pose: Pose }) {
   return (
     <group position-x={SERVER_X}>
       <Ground width={6.1} />
       <Box size={[1.7, 0.05, 1.7]} at={[-2.1, GROUND, 0]} paint="cream" />
-      <Tower />
+      <Tower pose={pose} />
       <Tree x={-2.3} z={2.4} size={0.85} />
       <Tree x={-1.5} z={-2.5} />
       <Tree x={2.4} z={2.4} size={1.1} />

@@ -1,5 +1,8 @@
-import { Suspense, use } from "react";
+import { useFrame } from "@react-three/fiber";
+import { Suspense, use, useRef } from "react";
+import type { Mesh } from "three";
 import { Guard } from "./characters";
+import type { Pose } from "./driver";
 import {
   arch,
   Box,
@@ -29,13 +32,20 @@ function DoorSign({ port }: { port: DoorProps["port"] }) {
   return <mesh geometry={signPlane} material={use(pictures)[port]} />;
 }
 
-function Door({ port, z, width, height }: DoorProps) {
+function Door({ port, z, width, height, pose }: DoorProps & { pose: Pose }) {
+  const leaf = useRef<Mesh>(null);
+
+  useFrame(() => {
+    if (port === 22 && leaf.current) leaf.current.position.y = -2.05 * pose.door;
+  });
+
   return (
     <group position={[FRONT, 0, z]}>
       <Solid geometry={arch(width + 0.24, height + 0.14, 0.05)} paint="teal" />
       <Solid geometry={arch(width, height, 0.07)} paint="ink" />
-      {/* The leaf is its own mesh, so a door can open. */}
+      {/* It opens by sinking into the ground. */}
       <Solid
+        ref={leaf}
         geometry={arch(width - 0.08, height - 0.05, 0.1)}
         paint={port === 22 ? "sun" : "rock"}
       />
@@ -88,7 +98,7 @@ function Rack({ width, depth, y }: { width: number; depth: number; y: number }) 
   );
 }
 
-export function Tower() {
+export function Tower({ pose }: { pose: Pose }) {
   return (
     <group position-y={GROUND}>
       <Box size={[3.4, 2.7, 4.7]} at={[MIDDLE, 0, 0]} paint="cream" />
@@ -104,7 +114,7 @@ export function Tower() {
         <Box size={[0.8, 0.42, 0.05]} at={[0.42, 1.45, 0]} paint="red" />
       </group>
       {DOORS.map((door) => (
-        <Door key={door.port} {...door} />
+        <Door key={door.port} {...door} pose={pose} />
       ))}
       <Guard />
     </group>
