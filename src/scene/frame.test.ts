@@ -41,3 +41,21 @@ test("the home page moves the town away from its text", () => {
   expect(tall.left).toBeCloseTo(-9.6);
   expect(tall.top).toBeCloseTo(19.2 * 0.66);
 });
+
+test("sideways phones keep the left 46% of the home page free", () => {
+  for (const [width, height] of [
+    [844, 390],
+    [932, 430],
+    [568, 320],
+  ]) {
+    const { left, right } = frame(width, height, true);
+    expect(right).toBeCloseTo(10);
+    // The laptop island and its ripples start 9.4 units left of the centre.
+    expect((-9.4 - left) / (right - left)).toBeGreaterThan(0.46);
+  }
+});
+
+test("a low laptop window is not a sideways phone", () => {
+  const { left, right } = frame(1280, 600, true);
+  expect(left + right).toBeCloseTo(-0.12 * (right - left));
+});

@@ -107,14 +107,14 @@ export function Terminal() {
   return (
     <div
       onClick={focusFromClick}
-      className="grid grid-rows-[minmax(65px,1fr)_auto_auto] bg-ink text-[#ffe9d2]"
+      className="grid grid-rows-[minmax(65px,1fr)_auto_auto] sideways:grid-rows-[minmax(76px,1fr)_auto_auto] bg-ink text-[#ffe9d2]"
     >
       <div
         ref={log}
         role="log"
         aria-label="Terminal output"
         tabIndex={0}
-        className="overflow-y-auto overscroll-contain contain-size px-4 pt-2.5 pb-1 font-mono text-[13px] leading-[1.55] wrap-anywhere whitespace-pre-wrap min-[561px]:px-[18px] min-[561px]:pt-3.5 min-[561px]:pb-1.5 min-[561px]:text-sm min-[561px]:leading-[1.55] min-[900px]:px-6 min-[900px]:pt-[18px]"
+        className="overflow-y-auto overscroll-contain contain-size px-4 pt-2.5 pb-1 font-mono text-[13px] leading-[1.55] wrap-anywhere whitespace-pre-wrap min-[561px]:px-[18px] min-[561px]:pt-3.5 min-[561px]:pb-1.5 min-[561px]:text-sm min-[561px]:leading-[1.55] min-[900px]:px-6 min-[900px]:pt-[18px] sideways:px-4 sideways:pt-2.5 sideways:pb-1 sideways:text-[13px] sideways:leading-[1.55]"
       >
         {lines.map((line, index) => (
           <div key={index} className={line.tone && TONES[line.tone]}>
@@ -142,7 +142,7 @@ export function Terminal() {
 
       <form
         onSubmit={submit}
-        className="mt-1 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-ink2 px-4 pt-1 pb-2.5 focus-within:shadow-[inset_0_3px_0_-1px_var(--color-sun)] min-[561px]:px-[18px] min-[561px]:pt-2 min-[561px]:pb-4 min-[900px]:px-6 min-[900px]:pt-2.5 min-[900px]:pb-5"
+        className="mt-1 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 border-t border-ink2 px-4 pt-1 pb-2.5 focus-within:shadow-[inset_0_3px_0_-1px_var(--color-sun)] min-[561px]:px-[18px] min-[561px]:pt-2 min-[561px]:pb-4 min-[900px]:px-6 min-[900px]:pt-2.5 min-[900px]:pb-5 sideways:mt-0 sideways:px-4 sideways:pt-1 sideways:pb-2"
       >
         <label
           htmlFor="command-line"

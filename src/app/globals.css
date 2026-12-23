@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* A phone held sideways. frame() in src/scene uses the same limit. */
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 500px));
+
 @theme {
   --color-ink: #2b1230;
   --color-ink2: #3d1d43;
