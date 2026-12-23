@@ -19,6 +19,7 @@ Screenshot: save it as reference/screenshot.png, then replace the line below wit
 1. **Log in**: check the server's fingerprint and log in with a password.
 2. **Copycat**: the fingerprint has changed. Find out why.
 3. **Keys**: make a key pair and log in without a password.
+4. **Tunnels**: open an SSH tunnel and read a page that only the server can reach.
 
 ## Run it
 
@@ -70,8 +71,8 @@ state and a list of beats: terminal lines, explanations and scene events.
    - its page description in `src/app/play/[level]/page.tsx`
    - its result in `src/ui/result.tsx`, in `WON`, and in `LOST` if the player can
      lose
-5. Update what TypeScript can't find: `level === 3` and the closing text in
-   `src/ui/result.tsx`, and "3 short levels" in `src/app/page.tsx`.
+5. Update what TypeScript can't find: `level === 4` and the closing text in
+   `src/ui/result.tsx`, and "4 short levels" in `src/app/page.tsx`.
 6. If the city must do something new, add a `SceneEvent` in `src/sim/types.ts`
    and animate it in `src/scene`. Some objects only appear in certain levels:
    see `src/scene/city.tsx`.
