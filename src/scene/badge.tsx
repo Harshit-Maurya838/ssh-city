@@ -63,6 +63,7 @@ export function Badges({ pose }: { pose: Pose }) {
     }
     if (saved.current) {
       saved.current.visible = pose.saved !== null;
+      saved.current.scale.setScalar(Math.max(0.001, pose.savedSize));
       saved.current.position.copy(savedBadgeAt(pose.saved ?? 0));
       saved.current.quaternion.copy(camera.quaternion);
     }

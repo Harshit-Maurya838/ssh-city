@@ -9,12 +9,12 @@ import {
   cylinder,
   dome,
   GROUND,
-  paler,
   sailMaterial,
   sailShape,
   Solid,
   unitBox,
 } from "./parts";
+import { farMaterials } from "./sea";
 
 export function Tree({ x, z, size = 1 }: { x: number; z: number; size?: number }) {
   return (
@@ -122,9 +122,8 @@ const FAR_TOWERS = [
   { across: -13.5, depth: 11, width: 2.2, height: 5 },
 ];
 
-export function FarTowers({ sea, intro }: { sea: number; intro: boolean }) {
-  const tower = paler(sea, 0.2);
-  const base = paler(sea, 0.1);
+export function FarTowers({ intro }: { intro: boolean }) {
+  const { tower, base } = farMaterials;
 
   return FAR_TOWERS.filter(({ across }) => !intro || across > 0).map(
     ({ across, depth, width, height }) => (

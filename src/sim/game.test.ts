@@ -1,11 +1,15 @@
 import { expect, test, vi } from "vitest";
-import { play, start } from "./game";
+import { act, play, start } from "./game";
 import type { GameState, InputMode, Level } from "./types";
 
 const fake = vi.hoisted(() => ({
   id: 1 as const,
   start: vi.fn<Level["start"]>(),
   play: vi.fn<Level["play"]>((state) => ({
+    state: { ...state, step: "next" },
+    beats: [{ kind: "why", text: "from the level" }],
+  })),
+  act: vi.fn<NonNullable<Level["act"]>>((state) => ({
     state: { ...state, step: "next" },
     beats: [{ kind: "why", text: "from the level" }],
   })),
@@ -76,4 +80,15 @@ test.each(["hunter2", "help"])("the password %s goes to the level without an ech
 test("nothing happens after the level has ended", () => {
   const state: GameState = { ...inMode("command"), outcome: "won" };
   expect(play(state, "help")).toEqual({ state, beats: [] });
+});
+
+test("a button goes to the level without an echo", () => {
+  const turn = act(inMode("password"), "ask-admin");
+  expect(fake.act).toHaveBeenLastCalledWith(inMode("password"), "ask-admin");
+  expect(turn).toEqual({ state: { ...inMode("password"), step: "next" }, beats: [fromLevel] });
+});
+
+test("a button does nothing after the level has ended", () => {
+  const state: GameState = { ...inMode("command"), outcome: "lost" };
+  expect(act(state, "ask-admin")).toEqual({ state, beats: [] });
 });

@@ -10,7 +10,7 @@ import {
   screenPlane,
   SERVER_X,
 } from "./parts";
-import { Tower } from "./tower";
+import { Impostor, Tower } from "./tower";
 
 function Ground({ width }: { width: number }) {
   return (
@@ -71,12 +71,19 @@ export function LaptopIsland() {
   );
 }
 
-export function ServerIsland({ pose }: { pose: Pose }) {
+export function ServerIsland({
+  pose,
+  withImpostor,
+}: {
+  pose: Pose;
+  withImpostor: boolean;
+}) {
   return (
     <group position-x={SERVER_X}>
       <Ground width={6.1} />
       <Box size={[1.7, 0.05, 1.7]} at={[-2.1, GROUND, 0]} paint="cream" />
       <Tower pose={pose} />
+      {withImpostor && <Impostor pose={pose} />}
       <Tree x={-2.3} z={2.4} size={0.85} />
       <Tree x={-1.5} z={-2.5} />
       <Tree x={2.4} z={2.4} size={1.1} />

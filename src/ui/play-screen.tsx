@@ -9,7 +9,7 @@ import { TaskPanel } from "./task-panel";
 import { Terminal } from "./terminal";
 
 export function PlayScreen({ level, name }: { level: LevelId; name: string }) {
-  const won = useGame((state) => state.game?.outcome === "won");
+  const outcome = useGame((state) => state.game?.outcome);
 
   useEffect(() => {
     void useGame.getState().open(level);
@@ -31,7 +31,8 @@ export function PlayScreen({ level, name }: { level: LevelId; name: string }) {
         <TaskPanel />
         <Terminal />
       </section>
-      {won && <Result level={level} />}
+      {outcome === "won" && <Result level={level} />}
+      {outcome === "lost" && <Result level={level} lost />}
     </div>
   );
 }

@@ -20,6 +20,7 @@ import { LaptopIsland, ServerIsland } from "./islands";
 import { LabelRig, Labels } from "./labels";
 import { GROUND, LAPTOP_X, SERVER_X } from "./parts";
 import { TURN } from "./places";
+import { Sea } from "./sea";
 
 export type CityProps = {
   /** Level 0 is the home page. */
@@ -31,7 +32,6 @@ export type CityProps = {
   connect?: (driver: Driver | null) => void;
 };
 
-const SEA = [0xf4a08a, 0xf4a08a, 0x2f7f8f, 0x7cc3dc];
 const AIM_Y = 3.9;
 
 /** Draws nothing in a hidden tab, and only changes with reduced motion. */
@@ -135,23 +135,6 @@ function Light() {
   );
 }
 
-/** An opaque sheet in the sky colour, so anything below it is truly hidden. */
-function Sea({ color }: { color: number }) {
-  return (
-    <>
-      <color attach="background" args={[color]} />
-      <mesh rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[240, 240]} />
-        <meshBasicMaterial color={color} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.01} receiveShadow>
-        <planeGeometry args={[60, 60]} />
-        <shadowMaterial color={0x5a1a3a} opacity={0.24} />
-      </mesh>
-    </>
-  );
-}
-
 export default function City({
   level,
   bridgeUp = false,
@@ -161,8 +144,9 @@ export default function City({
   const intro = level === 0;
   const labels = useRef<HTMLDivElement>(null);
   const [driver] = useState(() =>
-    createDriver({ bridgeUp, tunnelSealed, knownHost: "none" }, () =>
-      invalidate(),
+    createDriver(
+      { bridgeUp, tunnelSealed, knownHost: "none", impostor: false },
+      () => invalidate(),
     ),
   );
   const frameloop = useSyncExternalStore(watchFrameloop, getFrameloop);
@@ -186,11 +170,11 @@ export default function City({
         <CameraRig intro={intro} pose={driver.pose} />
         {!intro && <LabelRig layerRef={labels} pose={driver.pose} />}
         <Light />
-        <Sea color={SEA[level]} />
+        <Sea level={level} />
         <Ripples x={LAPTOP_X} size={5.5} pose={driver.pose} />
         <Ripples x={SERVER_X} size={6.2} pose={driver.pose} />
         <LaptopIsland />
-        <ServerIsland pose={driver.pose} />
+        <ServerIsland pose={driver.pose} withImpostor={level === 2} />
         <Bridge pose={driver.pose} />
         <Tunnel pose={driver.pose} />
         {intro ? (
@@ -202,7 +186,7 @@ export default function City({
         <Spy pose={driver.pose} />
         <Sailboat pose={driver.pose} />
         <Clouds intro={intro} pose={driver.pose} />
-        <FarTowers sea={SEA[level]} intro={intro} />
+        <FarTowers intro={intro} />
       </Canvas>
       {!intro && <Labels layerRef={labels} />}
     </>

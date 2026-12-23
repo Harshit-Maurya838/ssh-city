@@ -150,6 +150,21 @@ test("clear empties the terminal", async () => {
 
 test("a level without rules leaves the current one alone", () => {
   const before = store();
-  expect(() => before.open(2)).toThrow("Level 2 is not registered");
+  expect(() => before.open(3)).toThrow("Level 3 is not registered");
   expect(store()).toBe(before);
+});
+
+test("a button plays its turn, and is refused while busy", async () => {
+  await store().open(2);
+  await store().send(LINE);
+  const { waiting, finishNext } = fakeDriver();
+  const asked = store().act("ask-admin");
+  const lines = texts();
+  expect(lines).toContain("You called the admin.");
+  await store().act("ask-admin");
+  expect(texts()).toEqual(lines);
+
+  while (waiting.length) await finishNext();
+  await asked;
+  expect(store()).toMatchObject({ busy: false, game: { world: { impostor: false } } });
 });

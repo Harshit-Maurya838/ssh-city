@@ -1,16 +1,21 @@
 import { useFrame } from "@react-three/fiber";
 import { Suspense, use, useRef } from "react";
-import type { Mesh } from "three";
+import { Color, type Group, type Mesh } from "three";
 import { Guard } from "./characters";
 import type { Pose } from "./driver";
+import { mix } from "./motion";
 import {
   arch,
+  ball,
   Box,
   Cylinder,
   dome,
   GROUND,
+  impostorMaterials,
   ledMaterial,
   ledOffMaterial,
+  materials,
+  Palette,
   pictures,
   signPlane,
   Solid,
@@ -132,9 +137,24 @@ function Rack({
   );
 }
 
-export function Tower({ pose }: { pose: Pose }) {
+export function Tower({
+  pose,
+  impostor = false,
+}: {
+  pose: Pose;
+  impostor?: boolean;
+}) {
+  const tower = useRef<Group>(null);
+
+  useFrame(() => {
+    if (!tower.current) return;
+    tower.current.visible = pose.impostor === impostor;
+    tower.current.position.y = mix(GROUND, -12, pose.sunk);
+    tower.current.rotation.z = pose.lean;
+  });
+
   return (
-    <group position-y={GROUND}>
+    <group ref={tower}>
       <Box size={[3.4, 2.7, 4.7]} at={[MIDDLE, 0, 0]} paint="cream" />
       <Box size={[3.7, 0.24, 5]} at={[MIDDLE, 2.7, 0]} paint="teal" />
       <Rack width={2.8} depth={3.4} y={2.94} firstLed={0} pose={pose} />
@@ -142,15 +162,81 @@ export function Tower({ pose }: { pose: Pose }) {
       <Rack width={2.1} depth={2.5} y={4.72} firstLed={9} pose={pose} />
       <Box size={[2.3, 0.18, 2.7]} at={[MIDDLE, 6.32, 0]} paint="teal" />
       <Cylinder top={0.8} height={0.55} at={[MIDDLE, 6.5, 0]} paint="cream" />
-      <group position={[MIDDLE, 7.05, 0]}>
+      <group position={[MIDDLE, 7.05, 0]} rotation-z={impostor ? 0.12 : 0}>
         <Solid geometry={dome} paint="teal" scale={0.95} />
         <Cylinder top={0.04} height={1} sides={8} at={[0, 0.9, 0]} paint="ink" />
-        <Box size={[0.8, 0.42, 0.05]} at={[0.42, 1.45, 0]} paint="red" />
+        <Box size={[0.8, 0.42, 0.05]} at={[0.42, impostor ? 1.2 : 1.45, 0]} paint="red" />
       </group>
       {DOORS.map((door) => (
         <Door key={door.port} {...door} pose={pose} />
       ))}
       <Guard />
+      {impostor && <Eyes pose={pose} />}
     </group>
+  );
+}
+
+/** Angry eyes that open when the impostor is caught. They never turn red. */
+function Eyes({ pose }: { pose: Pose }) {
+  const eyes = useRef<Group>(null);
+
+  useFrame(() => {
+    if (eyes.current) eyes.current.visible = pose.reveal > 0;
+  });
+
+  return (
+    <Palette value={materials}>
+      <group
+        ref={eyes}
+        visible={false}
+        position={[MIDDLE - 0.95, 3.8, 1.2]}
+        rotation-y={-0.72}
+      >
+        {[-0.72, 0.72].map((x) => (
+          <group key={x}>
+            <Solid
+              geometry={ball}
+              paint="white"
+              position={[x, 0, 0.95]}
+              scale={[0.6, 0.6, 0.3]}
+            />
+            <Solid
+              geometry={ball}
+              paint="ink"
+              position={[x * 0.86, -0.06, 1.22]}
+              scale={[0.26, 0.26, 0.104]}
+            />
+            <Solid
+              geometry={unitBox}
+              paint="ink"
+              position={[x, 0.55, 1.2]}
+              rotation-z={x < 0 ? -0.42 : 0.42}
+              scale={[1.15, 0.22, 0.16]}
+            />
+          </group>
+        ))}
+      </group>
+    </Palette>
+  );
+}
+
+const paints = Object.values(impostorMaterials).map((material) => ({
+  material,
+  calm: material.color.clone(),
+}));
+const RED = new Color(materials.red.color);
+
+/** Almost the real tower: lighter trim and a crooked top. */
+export function Impostor({ pose }: { pose: Pose }) {
+  useFrame(() => {
+    for (const { material, calm } of paints) {
+      material.color.lerpColors(calm, RED, pose.reveal * 0.72);
+    }
+  });
+
+  return (
+    <Palette value={impostorMaterials}>
+      <Tower pose={pose} impostor />
+    </Palette>
   );
 }

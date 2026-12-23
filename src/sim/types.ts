@@ -1,7 +1,9 @@
 export type LevelId = 1 | 2 | 3;
 export type InputMode = "command" | "yesno" | "password";
 export type Fact = { label: string; value: string; hot?: boolean };
-export type Chip = { text: string; replace?: boolean; action?: "ask-admin" };
+/** What an in-game button does. It is not a typed command. */
+export type Action = "ask-admin";
+export type Chip = { text: string; replace?: boolean; action?: Action };
 export type Brief = {
   task: string;
   why: string;
@@ -53,4 +55,6 @@ export type Level = {
   start(): Turn;
   /** Gets trimmed input that no helper command has handled. */
   play(state: GameState, input: string): Turn;
+  /** Only for levels with in-game buttons. */
+  act?(state: GameState, action: Action): Turn;
 };

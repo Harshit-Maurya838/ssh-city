@@ -137,6 +137,11 @@ export function Terminal() {
             setValue(text);
             focusInput();
           }}
+          onAct={(action) => {
+            setValue("");
+            focusInput();
+            void useGame.getState().act(action);
+          }}
         />
       )}
 

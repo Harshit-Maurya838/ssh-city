@@ -1,9 +1,9 @@
 import type { SceneEvent, World } from "@/sim/types";
-import { back, mix, smooth } from "./motion";
+import { back, mix, settle, smooth } from "./motion";
 import { AT_DOOR, INSIDE, PLAYER_HOME, TURN } from "./places";
 
 /** The part of the world that decides how the scene looks at the start. */
-type Start = Pick<World, "bridgeUp" | "tunnelSealed" | "knownHost">;
+type Start = Pick<World, "bridgeUp" | "tunnelSealed" | "knownHost" | "impostor">;
 type Tween = {
   time: number;
   duration: number;
@@ -15,7 +15,7 @@ export type Pose = Driver["pose"];
 
 /** The longest step in seconds, so a slow frame doesn't skip an animation. */
 const MAX_STEP = 0.1;
-/** How long a speech bubble stays at least, in milliseconds. */
+/** How long a speech bubble or the caught impostor stays, in milliseconds. */
 const READING_TIME = 2000;
 
 let query: MediaQueryList | undefined;
@@ -29,7 +29,12 @@ export function createDriver(
   isCalm = () => calmQuery().matches,
 ) {
   const tweens = new Set<Tween>();
-  const startingPose = ({ bridgeUp, tunnelSealed, knownHost }: Start) => ({
+  const startingPose = ({
+    bridgeUp,
+    tunnelSealed,
+    knownHost,
+    impostor,
+  }: Start) => ({
     /** From 0 (lowered, open) to 1 (raised, sealed). */
     bridge: bridgeUp ? 1 : 0,
     rising: bridgeUp,
@@ -38,6 +43,15 @@ export function createDriver(
     badge: { from: "real" as "real" | "fake", size: 0, labelled: false },
     /** The saved badge, from 0 (at the tower) to 1 (at the laptop). */
     saved: knownHost === "real" ? 1 : (null as number | null),
+    savedSize: 1,
+    /** Which of the two towers stands on the island. */
+    impostor,
+    /** How far the impostor is caught: from 0 to 1 it turns red. */
+    reveal: 0,
+    /** The tower's tilt in radians. */
+    lean: 0,
+    /** From 0 (the tower stands) to 1 (it is under the sea). */
+    sunk: 0,
     says: { guard: null as string | null, spy: null as string | null },
     player: { ...PLAYER_HOME, walking: false, visible: true },
     /** Door 22, from 0 (closed) to 1 (open). */
@@ -69,7 +83,7 @@ export function createDriver(
     });
   }
 
-  function move(part: "bridge" | "tunnel" | "door", to: number, duration: number, ease = (t: number) => t) {
+  function move(part: "bridge" | "tunnel" | "door" | "sunk" | "lean" | "savedSize", to: number, duration: number, ease = (t: number) => t) {
     const from = pose[part];
     return tween(duration, (progress) => {
       pose[part] = mix(from, to, ease(progress));
@@ -97,10 +111,41 @@ export function createDriver(
     await move("door", 0, 600, smooth);
   }
 
+  async function revealImpostor() {
+    await tween(700, (progress) => {
+      pose.reveal = progress;
+      pose.lean =
+        Math.sin(progress * 18) * 0.03 * (1 - progress) + 0.04 * progress;
+    });
+    await hold();
+  }
+
+  async function restoreTower() {
+    await Promise.all([
+      move("sunk", 1, 1300, smooth),
+      move("lean", -0.1, 1300, smooth),
+    ]);
+    pose.impostor = false;
+    pose.reveal = 0;
+    pose.lean = 0;
+    await move("sunk", 0, 1300, settle);
+  }
+
+  async function forgetBadge() {
+    // A saved fake badge never flew to the laptop, so there is nothing to show.
+    if (pose.saved === null) return;
+    await move("savedSize", 0, 500, smooth);
+    pose.saved = null;
+    pose.savedSize = 1;
+    requestFrame();
+  }
+
+  /** Reading takes time with reduced motion too, so this is not a tween. */
+  const hold = () => (stopped ? Promise.resolve() : run(READING_TIME, () => {}));
+
   async function say(who: "guard" | "spy", text: string | null) {
     if (text === null) await reading;
-    // Reading takes time with reduced motion too, so this is not a tween.
-    else reading = stopped ? Promise.resolve() : run(READING_TIME, () => {});
+    else reading = hold();
     pose.says[who] = text;
     requestFrame();
   }
@@ -141,10 +186,13 @@ export function createDriver(
           return say(event.who, event.text);
         case "enter-tower":
           return enterTower();
-        // For levels 2 and 3. Not animated yet, so the game goes straight on.
         case "forget-badge":
+          return forgetBadge();
         case "reveal-impostor":
+          return revealImpostor();
         case "restore-tower":
+          return restoreTower();
+        // For level 3. Not animated yet, so the game goes straight on.
         case "make-keys":
         case "send-padlock":
         case "sign-note":

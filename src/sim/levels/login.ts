@@ -1,16 +1,17 @@
 import { line, scene, why } from "../beats";
 import { HOST, PASSWORD, REAL_FINGERPRINT, USER } from "../facts";
-import { checkPort, parseTarget, type Failure } from "../parse";
-import type { Beat, Brief, Fact, GameState, Level, Turn } from "../types";
-
-const letter: Fact[] = [
-  { label: "Username", value: USER },
-  { label: "Server", value: HOST },
-];
-const withPassword: Fact[] = [
-  ...letter,
-  { label: "Password", value: PASSWORD, hot: true },
-];
+import { checkPort, parseTarget } from "../parse";
+import type { Beat, Brief, GameState, Level, Turn } from "../types";
+import {
+  ADDED,
+  checkPassword,
+  CONNECT,
+  connectChips,
+  explain,
+  firstVisit,
+  letter,
+  withPassword,
+} from "./shared";
 
 const connectBrief = (text: string): Beat => ({
   kind: "brief",
@@ -18,8 +19,8 @@ const connectBrief = (text: string): Beat => ({
     task: "Cross to the tower",
     why: text,
     facts: letter,
-    chips: ["@", HOST, "ssh", USER].map((word) => ({ text: word })),
-    answer: `ssh ${USER}@${HOST}`,
+    chips: connectChips,
+    answer: CONNECT,
   },
 });
 
@@ -39,18 +40,6 @@ const passwordBrief: Brief = {
   facts: withPassword,
   chips: [{ text: PASSWORD, replace: true }],
 };
-
-const insideBrief: Brief = {
-  task: "You’re in",
-  why: `Look at the prompt: it now says **${USER}@tower**. Whatever you type next would run on the server, not on your laptop.`,
-  facts: withPassword,
-  chips: [],
-};
-
-const explain = (failure: Failure): Beat[] => [
-  ...failure.lines.map((text) => line(text, "bad")),
-  why(failure.why),
-];
 
 function connect(state: GameState, input: string): Turn {
   const target = parseTarget(input, "ssh");
@@ -96,10 +85,7 @@ function connect(state: GameState, input: string): Turn {
       scene({ type: "say", who: "guard", text: "Welcome. Here’s my badge." }),
       scene({ type: "badge", show: true, from: "real" }),
       scene({ type: "say", who: "guard", text: null }),
-      line(`The authenticity of host '${HOST}' can't be established.`),
-      line(`ED25519 key fingerprint is ${REAL_FINGERPRINT}.`),
-      line("This key is not known by any other names."),
-      line("Are you sure you want to continue connecting (yes/no)?"),
+      ...firstVisit(REAL_FINGERPRINT),
       { kind: "brief", brief: badgeBrief },
     ],
   };
@@ -116,10 +102,7 @@ function checkBadge(state: GameState, input: string): Turn {
           world: { ...state.world, knownHost: "real", tunnelSealed: true },
         },
         beats: [
-          line(
-            `Warning: Permanently added '${HOST}' (ED25519) to the list of known hosts.`,
-            "good",
-          ),
+          line(ADDED, "good"),
           scene({ type: "save-badge" }),
           why(
             "Your laptop saves the badge in a file called **known_hosts**, so it will recognise the tower next time.",
@@ -150,32 +133,6 @@ function checkBadge(state: GameState, input: string): Turn {
     default:
       return { state, beats: [line("Please type 'yes' or 'no':")] };
   }
-}
-
-function checkPassword(state: GameState, input: string): Turn {
-  const prompt = line(`${USER}@${HOST}'s password:`);
-  if (input !== PASSWORD) {
-    return {
-      state,
-      beats: [
-        prompt,
-        line("Permission denied, please try again.", "bad"),
-        why(
-          "Wrong password. It’s in the letter. Nothing shows while you type, and that’s normal.",
-        ),
-      ],
-    };
-  }
-  return {
-    state: { ...state, step: "done", mode: "command", outcome: "won" },
-    beats: [
-      prompt,
-      scene({ type: "say", who: "spy", text: null }),
-      line(`Welcome to ${HOST}!`, "good"),
-      { kind: "brief", brief: insideBrief },
-      scene({ type: "enter-tower" }),
-    ],
-  };
 }
 
 export const login: Level = {
